@@ -96,13 +96,13 @@ and maximum cycle times.
 - Quick stop now also triggers on printer faults M88.3–88.7.
 - "SPEED >= 50" compares the BCD speed `UTILITY DB`.DBW12 with `80` (0x50 = BCD 50).
 - S5 compared it with `50` (0x32 = BCD 32), so the S7 threshold is the correct one.
-- The S5 ready-to-start lamps Q17.3 and Q17.4 are now the symbols `"H 17.3"` and `"H 17.4"`. Their addresses are not in this export.
+- `"H 17.3"` / `"H 17.4"` are Q17.3 / Q17.4, the OP / DR "READY" lamps (per `B508_Symboles.ASC`); same outputs as in S5.
 
 **BOTTOMING**
 - M180.0 forces patch apply (Q20.5 / Q20.6).
 - M180.1 blocks the patch reject/eject reset.
 - M180.2 forces pasting.
-- Nothing in the program writes these bits; they are presumably set from the HMI or a programming device.
+- The symbol table names them "PATCH TEST". Nothing in the program writes them; they are set by hand from a programming device or HMI for testing.
 
 **OPERATOR MESSAGES**
 - The valve-2 messages that depended on M101.2 were removed.
@@ -116,7 +116,7 @@ and maximum cycle times.
    - NEW STOPPER runs later in OB1 and re-programmed T120 as a 3 s on-delay with different conditions (M20.7, I5.5, I15.1).
    - The start-up window was therefore controlled by NEW STOPPER's conditions, not the intended 30 s.
 2. **NEW STOPPER has no effect on the machine.**
-   - Its result M90.0 is never read, and its MW460 counter is never used.
+   - Its result M90.0 is named "FL STOP MACHINE" in the symbol table, so it was meant to stop the machine, but no logic reads it. Its MW460 counter is never used either.
    - MW450 counts every scan while I12.2 is on, not every tube.
 3. **DIGITAL_IOs_DP_CTRL may delay output updates — FIXED (see §6).**
    - It writes QW50 (unwinder brake, tension E-stop, tension power) only when a sum-based test passes.
