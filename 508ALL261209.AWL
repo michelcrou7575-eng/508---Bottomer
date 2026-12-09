@@ -6345,13 +6345,13 @@ TITLE =Pulse Adder
 
 NOAD: NOP   0; 
 NETWORK
-TITLE =
+TITLE =Tube Gap Timer 3s - T122 (was T120)
 
       A     "M 20.7"; 
       ON    "E 5.5"; 
       ON    "E 15.1"; 
       L     S5T#3S; 
-      SD    T    120; 
+      SD    T    122; // was T120 - clash with FEEDER MONITOR start-up window
 
 NETWORK
 TITLE =Counter Reset
