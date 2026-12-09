@@ -118,7 +118,7 @@ and maximum cycle times.
 2. **NEW STOPPER has no effect on the machine.**
    - Its result M90.0 is never read, and its MW460 counter is never used.
    - MW450 counts every scan while I12.2 is on, not every tube.
-3. **DIGITAL_IOs_DP_CTRL may delay output updates.**
+3. **DIGITAL_IOs_DP_CTRL may delay output updates — FIXED (see §6).**
    - It writes QW50 (unwinder brake, tension E-stop, tension power) only when a sum-based test passes.
    - That test compares IW50+DBW0 against the previous IW50+DBW2, which are unrelated values.
    - An output change can therefore wait one or more scans.
@@ -138,3 +138,25 @@ start-up window.
 To put this in the CPU: compile the AWL source in STEP 7 and download only FC "NEW STOPPER".
 FEEDER MONITOR is unchanged. Download the block while the machine is stopped, then check that FEEDER MONITOR's
 M55.0 now stays on for 30 s after the main drive starts.
+
+## 6. Change made: DIGITAL_IOs_DP_CTRL updates every scan
+
+The old block copied IW50 → `DB_IO`.DBW0 and `DB_IO`.DBW2 → QW50 only when
+`MW430 <> MW432`. Those two words held IW50+DBW0 and the previous IW50+DBW2, which
+are unrelated sums. As a result, changes to the unwinder outputs written by
+PATCH UNWINDER (brake Run/Stop, tension E-stop, tension power, air valve, LED) could be
+held back.
+
+New block (version 0.2), with no conditions:
+- *DP Input Control*: `L IW 50` / `T DB_IO.DBW 0` every scan.
+- *DP Output Control*: `L DB_IO.DBW 2` / `T QW 50` every scan.
+
+MW430 and MW432 are no longer used (nothing else referenced them).
+
+Timing: OB1 calls DIGITAL_IOs_DP_CTRL just before PATCH UNWINDER. Inputs are therefore
+current when the unwinder runs, and its outputs reach QW50 on the next scan, one
+cycle later (see MW2000 for the cycle time).
+
+To put this in the CPU: compile the AWL source and download FC "DIGITAL_IOs_DP_CTRL" with the machine stopped.
+Then check the MAXCESS outputs: start the machine and confirm tension power and the LED come on; stop it
+and confirm the 3 s brake-lock pulse on QW50 (DB_IO OUT_1/OUT_2).

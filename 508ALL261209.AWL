@@ -6731,7 +6731,7 @@ END_FUNCTION
 
 FUNCTION "DIGITAL_IOs_DP_CTRL" : VOID
 TITLE =DP IO Control
-VERSION : 0.1
+VERSION : 0.2
 
 
 VAR_TEMP
@@ -6741,39 +6741,19 @@ END_VAR
 BEGIN
 NETWORK
 TITLE =DP Input Control
-
+//Copy MAXCESS DP inputs to DB_IO every scan.
+//Was: copied only when a sum-based "change" test passed (MW430/MW432),
+//which compared unrelated words and could skip updates.
       OPN   "DB_IO"; 
       L     IW    50; // IO Inputs
-      L     DBW    0; // IO Inputs DB
-
-      +I    ; 
-      T     MW   432; 
-
-
-      A(    ; 
-      L     MW   430; 
-      L     MW   432; 
-      <>I   ; 
-      )     ; 
-
-
-      JNB   M001; 
-      L     IW    50; 
-      T     DBW    0; 
-//;
-      L     DBW    2; 
-      T     QW    50; 
-//;
-      L     IW    50; 
-      +I    ; 
-      T     MW   430; 
-M001: NOP   0; 
-
-
-
+      T     DBW    0; // IO Inputs DB
 NETWORK
 TITLE =DP Output Control
-
+//Write DB_IO outputs (brake, tension E-stop, tension power) every scan.
+//Was: inside the same conditional jump as the inputs - could be held back.
+      OPN   "DB_IO"; 
+      L     DBW    2; // IO Outputs DB
+      T     QW    50; // IO Outputs
 
 END_FUNCTION
 
