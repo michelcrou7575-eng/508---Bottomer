@@ -1,0 +1,6480 @@
+// ====================================================================================================
+// Generated automatically by S5/S7 Converter, vers.: S7_S7BAS_K05.04.05.00_11.01.00.01,S7_S7BAS_FLOAT_K5.4.5.0-RELEASE-0504, 0500, 1101, 0001  04/14/2011 10:58:49 AM
+// ====================================================================================================
+//                       Notes:
+//                       ---------
+// BLOCKS:    The following block types exist in STEP 7:
+//               OB: analogous STEP 5
+//               FB: Function Block (e.g. controller), called with different instance DBs
+//               FC: Function Call, comparable with FB of STEP 5
+//               Block types PB, FX, DX and SB not used.
+// OBs:         OBs cannot be called from within the user program in STEP 7.
+//               Special function OBs are replaced by new commands or SFCs
+//               analogous to special commands such as G DB.
+// ADDRESSING: In S7 all memory areas (I, Q, M,D) are addressed uniformly in
+//               bytes. This means that L  DW 2 in STEP 5 becomes  L  DBW 4 in STEP 7.
+// No. of ACCUS:  STEP 7 CPUs like STEP 5 CPUs have 2 or 4 ACCUs.
+//               If a STEP 5 program is converted from a STEP 5 CPU with 2 ACCUS (115U) to a STEP 7
+//               CPU with 4 ACCUS, the ENT command must be inserted before every
+//               math instruction (+,-,*,/) if the content of ACCU 2 will continue
+//               to be used afterwards.
+// ACCU WIDTH:  The ACCUs of all STEP 7 CPUs are 32 bits wide.
+//               In STEP 7 integer math instructions:
+//               - if there is overflow/underflow, the high word of ACCU1 is unchanged (135U : sign).
+//               - there is no implicit conversion to 32-bit format (155U).
+// OS BIT:       In the following instructions, the OS bit (stored overflow)
+//               bit remains unchanged in STEP 7 (was reset in STEP 5):
+//               T,  >F, <F, ><F, !=F, >=F, <=F,  >D, <D, ><D, !=D, >=D, <=D,
+//               >G, <G, ><G, !=G, >=G, <=G, SLW, SRW, SLD, SSW, SSD, RLD, RRD.
+// OV BIT:       The conversion instructions below leave ACCU1 unchanged if there is overflow
+//               (in STEP 5: value of integer). An overflow is indicated in the OS and OV bit (STEP 5: only OS).
+//               DUF, DUD, GFD.
+// LIR, TIR:     In STEP 7, there are no absolute addressing commands.
+//               Some must be replaced by new commands (e.g. access to data words higher
+//               than 255), and some by system functions (SFC).
+//               The same applies to DB initial length, DB lengths and and base registers.
+// DATA AREAS RS,RT,RI,RJ,O:
+//               If these data areas are used, manual intervention will be necessary.
+//               Possible solutions:
+//               - Using an expanded bit memory area.
+//               - Defining longer data blocks.
+//               - Using S7 system functions.
+// STOP COMMANDS: In STEP 7 there is only one stop instruction using an SFC call.
+//               This corresponds to STS in STEP 5.
+// If you have further questions refer to the manual or online help.
+//
+  
+FUNCTION FC 400 : VOID
+  NAME: STUECK
+  BEGIN
+  NETWORK
+  TITLE = STUECK/MIN
+       OPN DB 100;               // --------------------------------
+       L   DBW 2;                // ABFRAGE ANZAHL IMPULS ZUR
+       L   0;                    // WERTBESTIMMUNG
+       <>I;                      // --------------------------------
+       JC  M001;
+       L   999;                  // 9990 MSEC - AKTUELLE ZEIT
+       L   T 40;                 // = ABGELAUFENE ZEIT
+       -I;
+       T   MW 200;              // --------------------------------
+       L   110;                 // 1180 MSEC : ABGELAUFENE ZEIT
+       T   MW 204;              // = ANZAHL IMPULSE FUER
+       CALL FC 543
+        ( Z_1    :=  MW 204
+        , Z_2    :=  MW 200
+        , OV     :=  M 210.0
+        , FEH    :=  M 210.0
+        , Z3_0   :=  M 210.0
+        , Z4_0   :=  M 210.0
+        , Z_3    :=  DBW 2
+        , Z_4    :=  MW 210
+        );
+       L   W#16#0;              // --------------------------------
+       T   DBW 0;
+       L   DBW 2;
+       L   0;                   // ZAEHLER ANZAHL IMP. RUECKSETZEN
+       <>I;                     // --------------------------------
+       JC  M001;                // ABFRAGE DER ERRECHNETEN ANZAHL
+       L   1;                   // IMPULSE
+       T   DBW 2;
+       JU  M002;                // --------------------------------
+  M001:L   DBW 0;                // BEI ANZAHL = NULL DIE ANZAHL
+       INC 1;                   // AUF 1 SETZEN
+       T   DBW 0;               // --------------------------------
+       L   DBW 2;               // ZAEHLER ANZAHL IMPULSE UM
+       <I;                      // +1 ERHOEHEN
+       JC  M003;                // --------------------------------
+  M002:L   999;                  // ZAEHLER ANZAHL IMPULSE MIT
+       L   T 40;                // SOLLWERT VERGLEICHEN
+       -I;                      // --------------------------------
+       T   MW 200;              // 9990 MSEC - AKTUELLE ZEIT
+       AN  M 202.0;             // = ABGELAUFENE ZEIT
+       S   M 202.0;
+       O   M 200.0;             // --------------------------------
+       ON  M 200.0;             // TIMER STARTEN
+       L   S5TIME#9s990ms;
+       SE  T 40;
+  M004:AN  M 202.0;
+       =   M 202.0;
+       A   M 202.0;             // --------------------------------
+       FR  T 40;
+       AN  M 202.0;
+       JC  M004;
+       L   6000;
+       T   MW 202;
+       //;                      // (6000 MSEK : ABGELAUFENE ZEIT)
+       //;                      // * ANZAHL IMPULSE = STUECK/MIN
+       CALL FC 542
+        ( Z_1    :=  MW 202
+        , Z_2    :=  DBW 2
+        , Z3_0   :=  M 210.0
+        , Z_32   :=  MW 202
+        , Z_31   :=  MW 204
+        );
+       //;
+       CALL FC 543
+        ( Z_1    :=  MW 204
+        , Z_2    :=  MW 200
+        , OV     :=  M 210.0
+        , FEH    :=  M 210.0
+        , Z3_0   :=  M 210.0
+        , Z4_0   :=  M 210.0
+        , Z_3    :=  DBW 4
+        , Z_4    :=  MW 202
+        );
+       //;
+       //;                      // ENTZAPPELUNGSGLIED DER ANZEIGE
+       //;
+       //;
+       O(;                      // SOFORT NACH DEM EINSCHALTEN
+       L   1;                   // ERFOLGT DIE ANZEIGE
+       L   DBW 8;
+       >I;
+       );
+       O   I 2.3;               // WAEHREND DER BESCHLEUNIGUNGS-
+       O   I 2.4;               // PHASE WIRD DIE AKTUELLE
+       JC  M005;                // GESCHWINDIGKEIT DIREKT ANGEZEIGT
+       //;
+       L   DBW 4;               // ANGEZEIGTE U.AKTUELLE GESCHW.
+       L   DBW 8;               // WERDEN VERGLICHEN
+       <>I;
+       JC  M006;               // ANGEZEIGTE U. AKTUELLE GESCH.
+       //;                     // SIND UNTERSCHIEDLICH
+       //;
+       JU  M005;               // ANGEZEIGTE U. AKTUELLE GESCHW.
+       //;                     // SIND GLEICH
+       //;
+  M006:NOP 0;                    // FALLS DER AKTUELL ERMITTELTE
+       L   DBW 10;             // GESCHWINDIGKEITSWERT UEBER MEHR
+       DEC 1;                  // ALS 4 BERECHNUNGSPERIODEN
+       T   DBW 10;             // VON DEM ANZEIGTEM WERT
+       L   W#16#0;             // DIFFERIERT, WIRD DER AKTUELLE
+       >I;                     // WERT UEBERNOMMEN
+       JC  M007;
+       //;
+  M005:L   W#16#2;
+       T   DBW 10;             // AKTUELLER GESCHW.-WERT WIRD UN-
+       L   DBW 4;              // GEGLAETTET UEBERNOMMMEN.
+       T   DBW 8;              // INTERNER GLAETTUNGSZAEHLER WIRD
+       //;                     // AUF 4 GESETZT (DW 5)
+  M007:NOP 0;
+       L   W#16#0;             // INTERNER ZAEHLER ZUR WERTBE-
+       T   DBW 2;              // STIMMUNG DW 0 U. SOLLWERTVORGABE
+       T   DBW 0;              // DW 1 WERDEN NACH EINER MESS-
+  M003:NOP 0;                    // PERIODE ZURUECK GESTZT
+       //;
+       CALL FC 541
+        ( DUAL   :=  DBW 8
+        , SBCD   :=  M 200.0
+        , BCD2   :=  MB 200
+        , BCD1   :=  DBW 12
+        );
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 401 : VOID
+  NAME: ANL_STCK  // ANL-STCK  
+  BEGIN
+  NETWORK
+  NETWORK
+       OPN DB 100;               // ZURUECKSETZEN DES:
+       L   W#16#0;
+       T   DBW 0;
+       T   DBW 2;
+       T   DBW 4;                // GESCHWINDIGKEIT
+       T   DBW 6;
+       T   DBW 8;                // GESCHWINDIGKEIT GEGLAETET
+       T   DBW 12;               // GESCHWINDIGKEIT BCD
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 501 : VOID
+  NAME: PUSCHREI
+  VAR_TEMP
+   conv_akku1 :dword;
+   conv_akku2 :dword;
+   conv_stw   :word;
+  END_VAR
+  BEGIN
+  NETWORK
+  TITLE = PUFFER SCHREIBEN
+       L   W#16#A;               // LADE PUFFERANFANG
+       L   DBW 2;                // LADE SCHREIBZEIGER
+       <=I;                      // VERGLEICHE AUF KLEINER
+       JC  M001;                 // STELLE SCHREIBZEIGER
+       L   W#16#A;               // AUF  PUFFERANFANG
+       T   DBW 2;                // LESEZEIGER AUF A STELLEN
+  M001:L   MW 206;               // LADE FEHLERNUMMER
+                                 // BEARBEITE SCHREIBZEIGER
+       T   conv_akku1;
+       TAK;
+       T   conv_akku2;
+       L   STW;
+       T   conv_stw;
+       L   DBB 3;
+       SLW 4;
+       LAR1;
+       L   conv_stw;
+       T   STW;
+       L   conv_akku2;
+       L   conv_akku1;
+       T  DBW [ AR1, P#0.0 ];    // FEHLERNUMMER EINSCHREIBEN
+       L   253;                 // MAX. PUFFERLAENGE
+       L   DBW 2;               // VERGLEICHE MIT FEHLERNUMMER
+       INC 1;                   // ZAEHLWERT UM 1 ERHOEHEN
+       T   DBW 2;
+       >I;                      // WENN GROESER ALS PUFFERLAENGE
+       BEC;                     // DANN BEB
+       L   253;                 // SCHREIBZEIGER AUF PUFFERENDE
+       T   DBW 2;               // STELLEN, DAMIT MEHR FEHLER ALS
+       //;                      // 243 NICHT MEHR EINGETRAGEN
+                                // WERDEN.
+  
+END_FUNCTION
+  
+FUNCTION FC 304 : VOID
+  NAME: S_PKT  // S-PKT  
+  VAR_INPUT
+    S1        :int;       // S1  
+    S2        :int;       // S2  
+    S3        :int;       // S3  
+    S4        :int;       // S4  
+    S5        :int;       // S5  
+    S6        :int;       // S6  
+  END_VAR
+  VAR_OUTPUT
+    AS1       :bool;      // AS1 
+    AS2       :bool;      // AS2 
+    AS3       :bool;      // AS3 
+    AS4       :bool;      // AS4 
+    AS5       :bool;      // AS5 
+    AS6       :bool;      // AS6 
+    AS7       :word;      // AS7 
+  END_VAR
+  BEGIN
+  NETWORK
+       OPN DB 100;
+       //;
+       L   #S1;
+       L   DBW 8;
+       <I;
+       =   #AS1;
+       //;
+       L   #S2;
+       L   DBW 8;               // SCHALTPUNKT  1 WIRD GESETZT
+       <I;
+       =   #AS2;
+       //;
+       L   #S3;
+       L   DBW 8;               // SCHALTPUNKT 2 WIRD GESETZT
+       <I;
+       =   #AS3;
+       //;
+       L   #S4;
+       L   DBW 8;               // SCHALTPUNKT 3 WIRD GESETZT
+       <I;
+       =   #AS4;
+       //;
+       L   #S5;
+       L   DBW 8;               // SCHALTPUNKT 4 WIRD GESETZT
+       <I;
+       =   #AS5;
+       //;
+       L   #S6;
+       L   DBW 8;               // SCHALTPUNKT 5 WIRD GESETZT
+       <I;
+       =   #AS6;
+       //;
+       L   DBW 12;
+       T   #AS7;                // SCHALTPUNKT 6 WIRD GESETZT
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 404 : VOID
+  NAME: OPTION
+  VAR_INPUT
+    DECK      :word;      // DECK
+    VEN2      :word;      // VEN2
+  END_VAR
+  BEGIN
+  NETWORK
+  NETWORK
+  TITLE = PARAMETRIERUNG
+       L   #DECK;                // MIT / OHNE VENTIL 2
+       L   'JA';
+       ==I;
+       =   M 101.1;
+       L   #VEN2;
+       L   'JA';
+       ==I;
+       =   M 101.2;
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 500 : VOID
+  NAME: BITPR
+  VAR_INPUT
+    NEU       :word;      // NEU 
+    ALT       :word;      // ALT 
+    FEH       :int;       // FEH 
+    DBAL      :block_db;  // DBAL
+    DBNR      :block_db;  // DBNR
+  END_VAR
+  VAR_OUTPUT
+    FEHN      :bool;      // FEHN
+  END_VAR
+  BEGIN
+  NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+  NETWORK
+  TITLE = BIT-VERGLEICH MW ALT-NEU
+       OPN #DBAL ;               // DATENBAUSTEIN REFERENZ
+       L   #NEU;                 // ABFRAGE ZWISCHEN REFERENZDATEN-
+       L   #ALT;                 // WORT UND MERKERWORT
+       ==I;                      // OB GLEICHHEIT IST ? DANN
+       BEC;                      // AUSSPRUNG UND KEINE BEARBEITUNG
+       //;                       // *******************************
+       L   #ALT;                 // VORZEICHEN DES DATENWORT ALT
+       L   W#16#7FFF;            // AUSKLAMMERN
+       AW;
+       T   MW 202;              // FEHLER REFERENZ
+       //;                      // *******************************
+       L   #NEU;                // VORZEICHEN DES DATENWORT NEU
+       L   W#16#7FFF;           // AUSKLAMMERN
+       AW;
+       T   MW 200;              // REFERENZ
+       //;                      // *******************************
+       L   MW 202;
+       TAK;                     // KONTROLLE NEUER FEHLER GEFUNDEN
+       <I;
+       JC  M001;
+       //;                      // *******************************
+       L   #ALT;
+       T   MW 202;
+       L   #NEU;
+       T   MW 200;
+       A   M 200.7;             // KEIN NEUER FEHLER BEI VORZEICHEN
+       AN  M 202.7;
+  M001:=   #FEHN;
+       L   #ALT;
+       T   MW 202;              // REFERENZDATEN UMSPEICHERN
+       L   #NEU;
+       T   MW 200;              // REFERENZDATEN ABSPEICHERN
+       T   #ALT;
+       L   #FEH;
+       T   MW 204;              // FEHLERNUMMMER ZWISCHENSPEICHERN
+       OPN #DBNR ;
+  NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 201.0;             // 1. BIT FEHLERUEBERPRUEFUNG
+       O   M 203.0;
+       JC  M002;
+       L   MW 204;
+       +   0;
+       T   MW 206;
+       CALL FC 501;
+  M002:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 201.1;             // 2. BIT FEHLERUEBERPRUEFUNG
+       O   M 203.1;
+       JC  M003;
+       L   MW 204;
+       +   1;
+       T   MW 206;
+       CALL FC 501;
+  M003:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 201.2;             // 3. BIT FEHLERUEBERPRUEFUNG
+       O   M 203.2;
+       JC  M004;
+       L   MW 204;
+       +   2;
+       T   MW 206;
+       CALL FC 501;
+  M004:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 201.3;             // 4. BIT FEHLERUEBERPRUEFUNG
+       O   M 203.3;
+       JC  M005;
+       L   MW 204;
+       +   3;
+       T   MW 206;
+       CALL FC 501;
+  M005:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 201.4;             // 5. BIT FEHLERUEBERPRUEFUNG
+       O   M 203.4;
+       JC  M006;
+       L   MW 204;
+       +   4;
+       T   MW 206;
+       CALL FC 501;
+  M006:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 201.5;             // 6. BIT FEHLERUEBERPRUEFUNG
+       O   M 203.5;
+       JC  M007;
+       L   MW 204;
+       +   5;
+       T   MW 206;
+       CALL FC 501;
+  M007:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 201.6;             // 7. BIT FEHLERUEBERPRUEFUNG
+       O   M 203.6;
+       JC  M008;
+       L   MW 204;
+       +   6;
+       T   MW 206;
+       CALL FC 501;
+  M008:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 201.7;            // 8. BIT FEHLERUEBERPRUEFUNG
+       O   M 203.7;
+       JC  M009;
+       L   MW 204;
+       +   7;
+       T   MW 206;
+       CALL FC 501;
+  M009:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 200.0;            // 9. BIT FEHLERUEBERPRUEFUNG
+       O   M 202.0;
+       JC  M010;
+       L   MW 204;
+       +   8;
+       T   MW 206;
+       CALL FC 501;
+  M010:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 200.1;            // 10. BIT FEHLERUEBERPRUEFUNG
+       O   M 202.1;
+       JC  M011;
+       L   MW 204;
+       +   9;
+       T   MW 206;
+       CALL FC 501;
+  M011:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 200.2;            // 11. BIT FEHLERUEBERPRUEFUNG
+       O   M 202.2;
+       JC  M012;
+       L   MW 204;
+       +   10;
+       T   MW 206;
+       CALL FC 501;
+  M012:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 200.3;            // 12. BIT FEHLERUEBERPRUEFUNG
+       O   M 202.3;
+       JC  M013;
+       L   MW 204;
+       +   11;
+       T   MW 206;
+       CALL FC 501;
+  M013:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 200.4;            // 13. BIT FEHLERUEBERPRUEFUNG
+       O   M 202.4;
+       JC  M014;
+       L   MW 204;
+       +   12;
+       T   MW 206;
+       CALL FC 501;
+  M014:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 200.5;            // 14. BIT FEHLERUEBERPRUEFUNG
+       O   M 202.5;
+       JC  M015;
+       L   MW 204;
+       +   13;
+       T   MW 206;
+       CALL FC 501;
+  M015:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 200.6;            // 15. BIT FEHLERUEBERPRUEFUNG
+       O   M 202.6;
+       JC  M016;
+       L   MW 204;
+       +   14;
+       T   MW 206;
+       CALL FC 501;
+  M016:  NOP 0;
+    NETWORK
+  TITLE = VERGLEICH MERKERWORT ALT-NEU
+       ON  M 200.7;            // 16. BIT FEHLERUEBERPRUEFUNG
+       O   M 202.7;
+       JC  M017;
+       L   MW 204;
+       +   15;
+       T   MW 206;
+       CALL FC 501;
+  M017:NOP 0;
+  
+END_FUNCTION
+  
+FUNCTION FC 502 : VOID
+  NAME: SPE_LOES  // SPE-LOES  
+  VAR_INPUT
+    LOES      :bool;      // LOES
+    _TIME     :timer;     // TIME
+    DBAL      :block_db;  // DBAL
+    ALEN      :int;       // ALEN
+    DBNR      :block_db;  // DBNR
+    NREN      :int;       // NREN
+  END_VAR
+  VAR_TEMP
+   conv_akku1 :dword;
+   conv_akku2 :dword;
+   conv_stw   :word;
+  END_VAR
+  BEGIN
+  NETWORK
+  TITLE = PUFERSPEICHER LOESCHEN
+       A   #LOES;                // LOESCHEINGANG
+       L   S5TIME#250ms;         // LOESCHZEIT
+       SE  #_TIME;
+       AN  #_TIME;
+       BEC;
+       //;
+       L   #ALEN;
+       L   254;                  // ABFRAGE OB ENDE DB UEBER 255
+       <I;                      // IST DANN WERT AUF 254 BEGRENZEN
+       JC  M001;                // BEI SUBSTITUIERTER BEARBEITUNG
+       L   254;                 // MW 255 GEHT SPS IN DEN STOPP
+       T   MW 202;              // UEBER LFZ-FEHLER
+       JU  M002;
+  M001:L   #ALEN;
+       T   MW 202;
+  M002:NOP 0;
+       L   #NREN;               // ABFRAGE OB ENDE DB UEBER 255
+       L   254;                 // IST DANN WERT AUF 254 BEGRENZEN
+       <I;                      // BEI SUBSTITUIERTER BEARBEITUNG
+       JC  M003;                // MW 255 GEHT SPS IN DEN STOPP
+       L   254;                 // UEBER LFZ-FEHLER
+       T   MW 204;
+       JU  M004;
+  M003:L   #NREN;
+       T   MW 204;
+  M004:NOP 0;
+       OPN #DBAL ;              // AUFRUF REFERENZDATENBAUSTEIN
+       L   1;
+       T   MW 200;              // ZEIGER AUF 1 STELLEN
+  M006:L   0;                    // DW-RESET
+      
+       T   conv_akku1;
+       TAK;
+       T   conv_akku2;
+       L   STW;
+       T   conv_stw;
+       L   MB 201;
+       SLW 4;
+       LAR1;
+       L   conv_stw;
+       T   STW;
+       L   conv_akku2;
+       L   conv_akku1;
+       T  DBW [ AR1, P#0.0 ];
+       L   MW 200;
+       L   MW 202;              // ZEIGER ENDE
+       ==I;
+       JC  M005;                // FALLS JA
+       L   MW 200;              // ZEIGER +1
+       INC 1;
+       T   MW 200;
+       JU  M006;
+  M005:NOP 0;
+       OPN #DBNR ;              // AUFRUF FEHLERDATENBAUSTEIN
+       L   10;                  // ZEIGER AUF 10 STELLEN
+       T   MW 200;
+  M008:L   0;                    // DW-RESET
+      
+       T   conv_akku1;
+       TAK;
+       T   conv_akku2;
+       L   STW;
+       T   conv_stw;
+       L   MB 201;
+       SLW 4;
+       LAR1;
+       L   conv_stw;
+       T   STW;
+       L   conv_akku2;
+       L   conv_akku1;
+       T  DBW [ AR1, P#0.0 ];
+       L   MW 200;
+       L   MW 204;              // ZEIGER-ENDE
+       ==I;                     // FALLS JA
+       JC  M007;
+       L   MW 200;              // ZEIGER +1
+       INC 1;
+       T   MW 200;
+       JU  M008;
+  M007:L   W#16#A;
+       T   DBW 2;               // SCHREIBZEIGER AUF A STELLEN
+       T   DBW 4;               // LESEZEIGER AUF A STELLEN
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 503 : VOID
+  AUTHOR: _20315
+  NAME: PU_LES  // PU-LES  
+  VAR_INPUT
+    DBNR      :block_db;  // DBNR
+    T1        :timer;     // T1  
+    _TIME     :s5time;    // TIME
+    LOES      :bool;      // LOES
+  END_VAR
+  VAR_OUTPUT
+    FEHL      :word;      // FEHL
+    ANZ       :bool;      // ANZ 
+    STRO      :bool;      // STRO
+    LODI      :bool;      // LODI
+  END_VAR
+  VAR_TEMP
+   conv_akku1 :dword;
+   conv_stw   :word;
+  END_VAR
+  BEGIN
+  NETWORK
+  TITLE = PUFFERSPEICHER LESEN
+       OPN #DBNR ;               // BEARBEITETER DATENBAUSTEIN
+       A   #LOES;
+       =   #LODI;
+       AN  #LOES;                // SPEICHER LOESCHEN
+       JC  M001;
+       L   W#16#0;               // FEHLERWORT MIT 0000H
+       T   #FEHL;                // UEBERSCHREIBEN
+       BEU;
+  M001:L   DBB 509;              // AUSLESEN SCHMIERMERKERBYTE
+       T   MB 254;
+       AN  M 254.0;
+       L   #_TIME;
+       SD  #T1;
+       A   #T1;
+       =   M 254.0;             // WEITERSCHALT-TAKT
+       =   #STRO;               // STROBE FUER TEXT ANZEIGE
+       L   W#16#A;              // MERKER STEHT EINEN ZYKLUS AN
+       L   DBW 4;               // ABFRAGE OB LESEZEIGER AUF A
+       <=I;
+       JC  M002;
+       L   W#16#A;              // LESEZEIGER AUF A STELLEN
+       T   DBW 4;               // LESEZEIGER
+  M002:AN  M 254.0;              // BIT STEHT NUR EINEN ZUKLUS AN
+       JC  M003;
+                                // BEARBEITE LESEZEIGER
+       T   conv_akku1;
+       L   STW;
+       T   conv_stw;
+       L   DBB 5;
+       SLW 4;
+       LAR1;
+       L   conv_stw;
+       T   STW;
+       L   conv_akku1;
+       L   DBW [ AR1, P#0.0 ];
+       T   MW 211;
+       CALL FC 541              // UMWANDLUNG FESTPUNKT/BCD
+        ( DUAL   :=  MW 211      // HINTERLEGTE FEHLERNUMMER
+        , SBCD   :=  M 120.3     // AUSGABE POSITIV
+        , BCD2   :=  MB 230      // AN MW90
+        , BCD1   :=  MW 212      // AUSGABE FEHLERNUMMER
+        );
+       L   MW 212;
+       T   #FEHL;
+       L   DBW 4;               // LADE LESEZEIGER
+       INC 1;                   // ZAEHLWERT UM 1 ERHOEHEN
+       T   DBW 4;
+       L   253;                 // MAX. PUFFERLAENGE DW253
+       <I;
+       JC  M004;
+  M005:L   W#16#A;               // LESEZEIGER NACH PUFFERENDE
+       T   DBW 4;               // AUF A STELLEN
+       JU  M003;
+  M004:L   W#16#0;               // PRUEFEN OB WEITERE FEHLER
+                                // SICH IM PUFFERSPEICHER BEFINDEN
+       T   conv_akku1;
+       L   STW;
+       T   conv_stw;
+       L   DBB 5;
+       SLW 4;
+       LAR1;
+       L   conv_stw;
+       T   STW;
+       L   conv_akku1;
+       L   DBW [ AR1, P#0.0 ];   // WENN JA DANN SPRUNG
+       <>I;
+       JC  M003;
+       JU  M005;                // WEITER FEHLER IM PUFFER SUCHEN
+  M003:L   W#16#0;               // AUSGANG FUER EINE ANZEIGE
+       L   #FEHL;               // WENN FEHLER GEMELDET WERDEN.
+       ==I;
+       =   M 254.1;
+       AN  M 254.1;
+       =   #ANZ;                // AUSGANGSBIT
+       L   MB 254;              // RETTEN SCHMIERMERKERBYTE
+       T   DBB 509;             // ABSPEICHERN SCHMIERERKERBYTE
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 504 : VOID
+  NAME: AUSGABE
+  BEGIN
+  NETWORK
+       L   W#16#F000;
+       L   QW 22;
+       AW;
+       T   QW 22;
+       L   MW 220;
+       OW;
+       T   QW 22;
+       A   M 214.0;
+       BEC;
+       OPN DB 100;
+       L   W#16#F000;
+       L   QW 22;
+       AW;
+       T   QW 22;
+       L   DBW 12;
+       OW;
+       T   QW 22;
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 505 : VOID
+  NAME: RESET
+  BEGIN
+  NETWORK
+  TITLE = RELEVANTE MERKER RESET
+       L   MW 36;
+       L   W#16#FC;
+       AW;
+       T   MW 36;
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 3 : VOID
+  BEGIN
+  NETWORK
+  TITLE = SCHNELLE EINGANGSSIGNALE
+       L   PIB 9;
+       T   IB 9;
+  NETWORK
+  TITLE = POS.FL.TAKTSIGNAL,GESCHWINDIGK.
+       A   I 9.7;
+       AN  M 50.1;
+       =   M 50.0;
+       A   M 50.0;
+       S   M 50.1;
+       AN  I 9.7;
+       R   M 50.1;
+       NOP 0;
+  NETWORK
+  TITLE = MASCHINENGESCHWINDIGKEIT
+       O   M 50.0;
+       JCN   X000;
+     CALL FC 400;
+  X000: NOP 0;
+  NETWORK
+  TITLE = MASCH.STEHT, GESCHWINDIGK.=0
+       ON  T 40;
+       ON  I 0.5;
+       JCN   X001;
+     CALL FC 401;
+  X001: NOP 0;
+  NETWORK
+  TITLE = BAUSTEINENDE
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 14 : VOID
+  BEGIN
+  NETWORK
+  TITLE = EINSMERKER
+       ON  M 100.1;
+       O   M 100.1;
+       =   M 100.1;
+  NETWORK
+  TITLE = NULLMERKER
+       AN  M 100.1;
+       =   M 100.0;
+  NETWORK
+  TITLE = EINSCHALTBEDINGUNG
+       A   I 0.2;
+       A   I 1.2;
+       =   M 20.0;
+  NETWORK
+  TITLE = POS FLANKE STEUERSPG EIN
+       A   I 0.2;
+       AN  M 20.1;
+       =   M 20.2;
+       A   M 20.2;
+       S   M 20.1;
+       AN  I 0.2;
+       R   M 20.1;
+       NOP 0;
+  NETWORK
+  TITLE = STEUERSPANNUNG EIN VERZOEGERT
+       A   I 0.2;
+       L   S5TIME#4s;
+       SD  T 24;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = VERZOEGERT STEUERSPANNUNG AUS
+       A   I 0.2;
+       L   S5TIME#2s;
+       SF  T 28;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = STOER.ANTRIEB/MOTOR
+       A(;
+       ON  I 1.0;
+       ON  I 1.1;
+       );
+       A   T 24;
+       =   M 20.3;
+  NETWORK
+  TITLE = BED. VORWARNEN HAUPTANTRIEB
+       A(;
+       A   M 26.0;
+       A   M 26.1;
+       O   M 26.2;
+       O   M 27.1;
+       O   M 27.2;
+       );
+       AN  I 0.5;
+       A   M 20.0;
+       A   M 26.3;
+       =   M 20.4;
+  NETWORK
+  TITLE = VORWARNUNG M.MIN. SIGNALZEIT
+       A   M 20.4;
+       AN  M 20.6;
+       =   M 20.5;
+       A   M 20.5;
+       L   S5TIME#1s;
+       SD  T 20;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = WARTEZEIT MIT SIGNALZEIT
+       AN  T 22;
+       A   M 20.0;
+       A   M 26.3;
+       AN  Q 22.4;
+       A(;
+       O   T 20;
+       O   M 20.6;
+       );
+       =   M 20.6;
+       =   Q 25.4;
+  NETWORK
+  TITLE = WARTEZEIT
+       A   M 20.6;
+       L   S5TIME#2s;
+       SD  T 21;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = FREIGABEZEIT
+       A(;
+       O   M 20.7;
+       O   M 20.4;
+       );
+       A   T 21;
+       AN  M 27.5;
+       AN  M 27.6;
+       AN  M 27.7;
+       AN  Q 17.0;
+       L   S5TIME#10s;
+       SD  T 22;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = FREIGABE
+       A   T 21;
+       =   M 20.7;
+  NETWORK
+  TITLE = POS. FL. VORRUECKEN DAUER
+       A   M 26.1;
+       AN  M 21.2;
+       =   M 21.1;
+       A   M 21.1;
+       S   M 21.2;
+       AN  M 26.1;
+       R   M 21.2;
+       NOP 0;
+  NETWORK
+  TITLE = VORRUECKEN DAUER
+       A   M 20.7;
+       A   M 21.1;
+       O;
+       A   Q 22.4;
+       A   M 25.1;
+       S   M 27.5;
+       ON  M 20.0;
+       ON  M 26.0;
+       ON  M 26.1;
+       ON  M 26.3;
+       O   M 20.3;
+       R   M 27.5;
+       NOP 0;
+  NETWORK
+  TITLE = ZAEHLER WEGBE.VORR.
+       L   PIW 2;
+       T   IW 2;
+  NETWORK
+  TITLE = ZAEHLER VORR. WEGBEGRENZT
+       A   M 100.0;
+       CU  C 20;
+       A   I 2.2;
+       CD  C 20;
+       A   M 26.2;
+       A   M 20.7;
+       AN  M 21.5;
+       L   C#10;
+       S   C 20;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = POS.FL VORR.WEGBEGRENZT
+       A   M 26.2;
+       AN  M 23.0;
+       =   M 22.7;
+       A   M 22.7;
+       S   M 23.0;
+       AN  M 26.2;
+       R   M 23.0;
+       NOP 0;
+  NETWORK
+  TITLE = VORRUECKEN WEGBEGRENZT
+       AN  I 0.5;
+       A   M 20.7;
+       A   M 22.7;
+       S   M 27.6;
+       ON  M 20.0;
+       ON  M 26.2;
+       O;
+       AN  C 20;
+       A   M 27.6;
+       AN  M 27.6;
+       O;
+       A   T 25;
+       AN  T 25;
+       O   M 24.2;
+       O   T 26;
+       ON  M 26.3;
+       O   M 20.3;
+       R   M 27.6;
+       NOP 0;
+  NETWORK
+  TITLE = POS. FL. VORR. 2 HAND
+       A   M 27.1;
+       AN  M 23.7;
+       =   M 23.6;
+       A   M 23.6;
+       S   M 23.7;
+       AN  M 27.1;
+       R   M 23.7;
+       NOP 0;
+  NETWORK
+  TITLE = VORRUECKEN 2-HAND
+       A   M 20.7;
+       A   M 23.6;
+       S   M 27.7;
+       ON  M 20.0;
+       ON  M 27.1;
+       ON  M 26.3;
+       O   M 20.3;
+       R   M 27.7;
+       NOP 0;
+  NETWORK
+  TITLE = INIT.WEGBE.VORR.DEFEKT
+       A   T 26;
+       S   M 24.2;
+       A   M 90.1;
+       A   M 26.0;
+       R   M 24.2;
+       NOP 0;
+  NETWORK
+  TITLE = ZEITUEBERWACH.WEGBEGR.VORR.
+       A   T 25;
+       S   M 24.3;
+       A   M 90.1;
+       R   M 24.3;
+       NOP 0;
+  NETWORK
+  TITLE = FLANKE WEGBEGR.VORR.BEENDET
+       AN  C 20;
+       AN  M 21.4;
+       =   M 21.3;
+       A   M 21.3;
+       S   M 21.4;
+       A   C 20;
+       R   M 21.4;
+       NOP 0;
+  NETWORK
+  TITLE = ZUSTAND WEGBEGR.VORR.SPEICHERN
+       A   M 21.3;
+       S   M 21.5;
+       AN  I 0.5;
+       R   M 21.5;
+       NOP 0;
+  NETWORK
+  TITLE = ZEITUEBERWACHUNG VORR.WEGBEGR.
+       A   I 0.5;
+       A   M 21.5;
+       L   S5TIME#2s;
+       SD  T 25;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = POS.FL.IMPULS INIT. WEGBEGR.
+       A   I 2.2;
+       AN  M 22.4;
+       =   M 22.3;
+       A   M 22.3;
+       S   M 22.4;
+       AN  I 2.2;
+       R   M 22.4;
+       NOP 0;
+  NETWORK
+  TITLE = NEG.FL.IMPULS INIT. WEGBEGR.
+       AN  I 2.2;
+       AN  M 22.6;
+       =   M 22.5;
+       A   M 22.5;
+       S   M 22.6;
+       A   I 2.2;
+       R   M 22.6;
+       NOP 0;
+  NETWORK
+  TITLE = UEBERWACHUNG INITIATOR IMPULS
+       A   M 27.6;
+       A   I 0.5;
+       AN  M 22.3;
+       AN  M 22.5;
+       L   S5TIME#400ms;
+       SD  T 26;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = DREHZAHLUEBERWACH.SCHLEICHGANG
+       A   Q 17.0;
+       AN  I 0.6;
+       =   M 21.7;
+  NETWORK
+  TITLE = SICHERHEITSABSCHALTUNG HA
+       AN  M 21.7;
+       A(;
+       ON  T 25;
+       O   T 25;
+       );
+       =   Q 22.5;
+  NETWORK
+  TITLE = UEBERPRUEF.S-KONTAKT VOR SPG.EIN
+       AN  I 0.2;
+       AN  I 0.7;
+       AN  Q 22.5;
+       =   M 22.0;
+  NETWORK
+  TITLE = UEBERPR. S-KONT. NACH ST-SPG.EIN
+       A   I 0.2;
+       AN  I 0.7;
+       AN  Q 22.5;
+       O;
+       A   I 0.2;
+       A   I 0.7;
+       A   Q 22.5;
+       =   M 22.1;
+  NETWORK
+  TITLE = STOER.SICHERHEITSABSCHALT.GESAMT
+       O   M 22.0;
+       O   M 22.1;
+       L   S5TIME#15s;
+       SD  T 27;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 27;
+       =   M 22.2;
+  NETWORK
+  TITLE = POS. FL. SCHLEICHGANG EIN
+       A   M 27.2;
+       AN  M 24.1;
+       =   M 24.0;
+       A   M 24.0;
+       S   M 24.1;
+       AN  M 27.2;
+       R   M 24.1;
+       NOP 0;
+  NETWORK
+  TITLE = SCHLEICHGANG EIN
+       AN  I 0.5;
+       A   M 20.7;
+       A   M 24.0;
+       S   Q 17.0;
+       ON  M 20.0;
+       ON  M 26.3;
+       O   M 26.5;
+       O   M 27.4;
+       O   M 20.3;
+       R   Q 17.0;
+       A   Q 17.0;
+       =   Q 17.0;
+  NETWORK
+  TITLE = POS. FL. HAUPTANTR. EIN
+       A   M 26.4;
+       AN  M 23.2;
+       =   M 23.1;
+       A   M 23.1;
+       S   M 23.2;
+       AN  M 26.4;
+       R   M 23.2;
+       NOP 0;
+  NETWORK
+  TITLE = MAIN DRIVE ON
+       AN  I 0.5;
+       A   M 20.7;
+       A   M 23.1;
+       S   Q 22.4;
+       ON  M 20.0;
+       ON  M 26.0;
+       ON  M 26.3;
+       O   T 30;
+       O   M 26.5;
+       O   Q 17.0;
+       O   M 35.0;
+       O   M 20.3;
+       O   M 25.1;
+       R   Q 22.4;
+       A   Q 22.4;
+       =   Q 22.4;
+  NETWORK
+  TITLE = UEBERWACHUNG HAUPTANTRIEB DREHT
+       A   Q 22.4;
+       AN  I 0.5;
+       L   S5TIME#3s;
+       SD  T 30;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = NOT-AUS
+       AN  M 26.6;
+       =   Q 16.6;
+  NETWORK
+  TITLE = HAUPTANTRIEB LANGSAM
+       A(;
+       O   I 2.4;
+       O   M 26.7;
+       );
+       A   Q 22.4;
+       =   Q 16.5;
+  NETWORK
+  TITLE = HAUPTANTRIEB SCHNELL
+       A   I 2.3;
+       A   Q 22.4;
+       AN  Q 16.5;
+       =   Q 16.4;
+  NETWORK
+  TITLE = ANFAHRSIGNAL HUPE
+       AN  T 21;
+       A   M 20.5;
+       AN  I 0.5;
+       O   M 27.0;
+       O;
+       A   M 26.7;
+       A   T 3;
+       =   Q 25.2;
+       =   Q 25.3;
+  NETWORK
+  TITLE = STOERUNG QUITTIEREN HAUPTANTRIEB
+       A   M 26.1;
+       =   Q 16.3;
+  NETWORK
+  TITLE = BAUSTEINENDE
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 20 : VOID
+  BEGIN
+  NETWORK
+  TITLE = KOMMENTARNETZWERK
+  NETWORK
+  TITLE = PERIFERIE AUF MERKER
+       L   PIW 5;
+       T   IW 5;
+       L   PIW 7;
+       T   IW 7;
+       L   PIW 10;
+       T   IW 10;
+  NETWORK
+  TITLE = POS.FL.INIT.ZANGE EIN VENTIL
+       A   I 5.6;
+       AN  M 47.5;
+       =   M 47.6;
+       A   M 47.6;
+       S   M 47.5;
+       AN  I 5.6;
+       R   M 47.5;
+       NOP 0;
+  NETWORK
+  TITLE = NEG.FL.ZANGE EIN
+       AN  I 5.6;
+       AN  M 45.1;
+       =   M 45.0;
+       A   M 45.0;
+       S   M 45.1;
+       A   I 5.6;
+       R   M 45.1;
+       NOP 0;
+  NETWORK
+  TITLE = TAKTMERKER
+       A(;
+       ON  I 5.5;
+       O   I 10.1;
+       O   M 49.0;
+       );
+       A   M 45.0;
+       R   M 47.7;
+       A   I 5.5;
+       A   M 45.0;
+       AN  I 10.1;
+       AN  M 49.0;
+       A(;
+       O   I 5.4;
+       O   I 7.4;
+       );
+       S   M 47.7;
+       NOP 0;
+  NETWORK
+  TITLE = ZANGE  EIN
+       A   M 47.6;
+       AN  Q 21.1;
+       AN  M 47.7;
+       O;
+       A   M 45.0;
+       A   Q 21.1;
+       O;
+       AN  I 5.4;
+       AN  I 7.4;
+       R   M 46.6;
+       A(;
+       O   I 5.4;
+       O;
+       A   I 7.4;
+       A   M 101.2;
+       );
+       A   M 47.7;
+       AN  M 49.0;
+       A(;
+       AN  M 46.4;
+       AN  M 46.5;
+       ON  M 101.2;
+       );
+       S   M 46.6;
+       A   M 46.6;
+       =   Q 18.6;
+  NETWORK
+  TITLE = LEIMUNG EIN
+       A(;
+       A   M 47.6;
+       AN  Q 21.1;
+       O;
+       A   M 45.0;
+       A   Q 21.1;
+       O;
+       AN  I 5.4;
+       AN  I 7.4;
+       O   M 49.0;
+       R   M 49.3;
+       AN  M 49.0;
+       A(;
+       O   M 47.6;
+       O;
+       A   Q 21.1;
+       A   M 45.0;
+       );
+       A   M 47.7;
+       A(;
+       O   I 5.4;
+       O   I 7.4;
+       );
+       S   M 49.3;
+       A   M 49.3;
+       );
+       A(;
+       O   I 0.5;
+       O   M 20.7;
+       O   Q 22.4;
+       );
+       =   Q 18.5;
+  NETWORK
+  TITLE = AUSWURF NADELUNG
+       AN  M 47.7;
+       =   Q 22.6;
+  NETWORK
+  TITLE = POS.FL.INIT.ANWES.ZETTEL VENT.
+       A   I 7.0;
+       AN  M 44.0;
+       =   M 44.1;
+       A   M 44.1;
+       S   M 44.0;
+       AN  I 7.0;
+       R   M 44.0;
+       NOP 0;
+  NETWORK
+  TITLE = ANWES.ZETTELUEBERWACHUNG VENTIL
+       A   I 9.0;
+       R   M 46.2;
+       A   I 6.7;
+       A   M 44.1;
+       A(;
+       O   I 5.4;
+       O   I 7.4;
+       );
+       A   M 46.6;
+       S   M 46.2;
+       A   M 46.2;
+       =   M 46.2;
+  NETWORK
+  TITLE = NEG. FLANKE INIT.ANWES. VENT.
+       AN  I 7.0;
+       AN  M 48.0;
+       =   M 48.1;
+       A   M 48.1;
+       S   M 48.0;
+       A   I 7.0;
+       R   M 48.0;
+       NOP 0;
+  NETWORK
+  TITLE = LUECKE ZETTELUEBERWACH.VENTIL
+       A(;
+       O   I 6.7;
+       O   I 9.0;
+       R   M 46.1;
+       A   M 48.1;
+       A(;
+       O   I 5.4;
+       O   I 7.4;
+       );
+       S   M 46.1;
+       A   M 46.1;
+       );
+       A   M 44.1;
+       S   M 46.3;
+       A   I 9.0;
+       R   M 46.3;
+       NOP 0;
+  NETWORK
+  TITLE = ZETTELUEBERWACHUNG VENTIL
+       O   M 46.2;
+       O   M 46.3;
+       =   M 49.0;
+  NETWORK
+  TITLE = NEG. FLANKE INIT. LUECKE
+       A   I 8.0;
+       AN  M 48.4;
+       =   M 48.5;
+       A   M 48.5;
+       S   M 48.4;
+       AN  I 8.0;
+       R   M 48.4;
+       NOP 0;
+  NETWORK
+  TITLE = POS.FL.FZ.AUSWURF VENT.
+       A(;
+       O   M 48.5;
+       O   I 9.0;
+       R   M 48.6;
+       AN  Q 18.6;
+       A   M 48.1;
+       A(;
+       O   I 5.4;
+       O   I 7.4;
+       );
+       S   M 48.6;
+       A   M 48.6;
+       );
+       A   M 44.1;
+       AN  I 10.6;
+       A   Q 17.1;
+       A   Q 17.2;
+       S   M 48.7;
+       A   I 9.0;
+       R   M 48.7;
+       NOP 0;
+  NETWORK
+  TITLE = AUSWURFUEBERWACH. VENTIL
+       A   Q 16.1;
+       L   S5TIME#2s;
+       SF  T 42;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = DUESENBELEIMUNG VERZOEGERT AUS
+       A(;
+       A   I 0.5;
+       AN  Q 16.0;
+       AN  T 42;
+       O(;
+       A   Q 16.0;
+       L   S5TIME#1s;
+       SD  T 41;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 41;
+       );
+       );
+       A   I 8.4;
+       =   Q 19.3;
+  NETWORK
+  TITLE = DUESENBELEIMUNG VENTIL
+       A(;
+       A   I 5.4;
+       A   M 48.1;
+       S   M 49.1;
+       ON  I 8.2;
+       O   I 9.0;
+       R   M 49.1;
+       A   M 49.1;
+       );
+       A   M 44.1;
+       S   M 49.2;
+       A   I 9.0;
+       R   M 49.2;
+       NOP 0;
+  NETWORK
+  TITLE = NEG.FL.TAKT VENTILAPPARAT
+       AN  I 9.7;
+       AN  M 44.3;
+       =   M 44.2;
+       A   M 44.2;
+       S   M 44.3;
+       A   I 9.7;
+       R   M 44.3;
+       NOP 0;
+  NETWORK
+  TITLE = STAUCHER VENTILAPPARAT
+       A   M 44.5;
+       A   M 44.2;
+       S   M 44.4;
+       O   I 9.0;
+       O   I 9.1;
+       R   M 44.4;
+       NOP 0;
+  NETWORK
+  TITLE = STAUCHER VENTIL GESETZT
+       A   M 44.2;
+       S   M 44.5;
+       AN  I 5.5;
+       R   M 44.5;
+       NOP 0;
+  NETWORK
+  TITLE = Tempo Commande Colle
+    //Tempo commande colle
+       A   I 1.7;
+       A   Q 16.7;
+       L   S5TIME#2s;
+       SD  T 45;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = Valve Colle
+       A(;
+       ON  I 9.5;
+       O;
+       A   Q 16.7;
+       AN  T 45;
+       );
+       A   I 1.7;
+       A   I 0.2;
+       AN  M 45.2;
+       =   Q 16.7;
+  NETWORK
+  TITLE = Alarme Alim.Colle
+       A   Q 16.7;
+       L   S5TIME#5s;
+       SD  T 46;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 46;
+       S   M 45.2;
+  NETWORK
+  TITLE = Alarme Alim.Colle RAZ
+       O   M 90.1;
+       ON  I 1.7;
+       R   M 45.2;
+  NETWORK
+  TITLE = Bas Niv.Roul.Papier op.side
+       A   I 12.7;
+       A   I 0.5;
+       S   M 45.3;
+  NETWORK
+  TITLE = RAZ Bas Niv.Papier op.side
+       A   M 90.1;
+       R   M 45.3;
+  NETWORK
+  TITLE = Bas Niv.Roul.Papier dr.side
+       A   I 12.4;
+       A   I 0.5;
+       S   M 45.4;
+  NETWORK
+  TITLE = RAZ Niv.Roul.Papier dr.side
+       A   M 90.1;
+       R   M 45.4;
+  NETWORK
+  TITLE = UEBERWACHUNG BAHNRISS VENTIL
+  // BLD 131;
+       L   QW 18;
+       T   PQW 18;
+       L   QW 22;
+       T   PQW 22;
+  NETWORK
+  TITLE = MERKER => PERIPHERIE
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 25 : VOID
+  BEGIN
+  NETWORK
+  // BLD 131;
+       L   PIW 5;
+       T   MW 40;
+       L   PIW 7;
+       T   MW 42;
+       L   PIW 10;
+       T   MW 10;
+  NETWORK
+  TITLE = ABRUECKEN VENTILBELEIM.VENT.2
+       A(;
+       ON  I 7.4;
+       O   I 7.3;
+       O   M 46.4;
+       O   M 46.5;
+       R   M 49.4;
+       A   I 7.4;
+       AN  I 7.6;
+       A   M 47.2;
+       S   M 49.4;
+       A   M 49.4;
+       );
+       A(;
+       O   I 0.5;
+       O   M 20.7;
+       );
+       =   Q 19.0;
+  NETWORK
+  TITLE = UEBERGABE VENT.2 AN VENTILAPP.1
+       A(;
+       O   I 5.4;
+       O   I 7.4;
+       );
+       A   Q 18.6;
+       =   Q 19.1;
+  NETWORK
+  TITLE = POS.FL.INIT.ANWES.ZETTEL VENT.2
+       A   I 7.7;
+       AN  M 47.1;
+       =   M 47.2;
+       A   M 47.2;
+       S   M 47.1;
+       AN  I 7.7;
+       R   M 47.1;
+       NOP 0;
+  NETWORK
+  TITLE = ANWES. ZETTELUEBERWACH.VENTIL 2
+       A   I 9.0;
+       R   M 46.4;
+       A   I 7.6;
+       A   M 47.2;
+       A   I 7.4;
+       S   M 46.4;
+       A   M 46.4;
+       =   M 46.4;
+  NETWORK
+  TITLE = NEG. FLANKE INIT.ANWES. VENT.2
+       AN  I 7.7;
+       AN  M 47.3;
+       =   M 47.4;
+       A   M 47.4;
+       S   M 47.3;
+       A   I 7.7;
+       R   M 47.3;
+       NOP 0;
+  NETWORK
+  TITLE = LUECKE ZETTELUEBERWACH.VENTIL 2
+       A(;
+       O   I 7.6;
+       O   I 9.0;
+       R   M 49.5;
+       A   M 47.4;
+       A   I 7.4;
+       S   M 49.5;
+       A   M 49.5;
+       );
+       A   M 47.2;
+       S   M 46.5;
+       A   I 9.0;
+       R   M 46.5;
+       NOP 0;
+  NETWORK
+  TITLE = MERKER => PERIPHERIE
+       L   QW 18;
+       T   PQW 18;
+  NETWORK
+  TITLE = BAUSTEIENDE
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 30 : VOID
+  BEGIN
+  NETWORK
+  TITLE = UMRANGIEREN BODENBELEIMUNG
+       L   PIW 9;
+       T   IW 9;
+  NETWORK
+  TITLE = ANWESENHEIT SACK BODENBELEIMUNG
+       AN  I 9.7;
+       R   M 37.6;
+       A   I 9.6;
+       AN  I 9.7;
+       S   M 37.6;
+       NOP 0;
+  NETWORK
+  TITLE = ABHEBUNG GEGENWALZE VERZOE. EIN
+       A   M 37.6;
+       L   S5TIME#110ms;
+       SD  T 38;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = ABHEBUNG GEGENWALZE VERZOE. AUS
+       AN  M 37.6;
+       L   S5TIME#110ms;
+       SD  T 37;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = ABHEBUNG GEGENWALZE BODENBELEIM.
+       A   Q 21.3;
+       AN  M 37.6;
+       AN  I 10.7;
+       O;
+       AN  Q 21.3;
+       A   T 37;
+       O;
+       A   I 10.2;
+       A   I 10.7;
+       R   M 37.7;
+       A(;
+       O   T 38;
+       O;
+       A   M 37.6;
+       A   Q 21.3;
+       );
+       AN  I 10.7;
+       O;
+       AN  I 10.2;
+       A   I 10.7;
+       A   Q 21.3;
+       O;
+       A   T 38;
+       AN  I 10.2;
+       A   I 10.7;
+       AN  Q 21.3;
+       S   M 37.7;
+       A   M 37.7;
+       =   Q 19.5;
+       =   Q 19.6;
+  NETWORK
+  TITLE = NEG.FL.TAKT BODENLEIMUNG
+       AN  I 9.7;
+       AN  M 39.4;
+       =   M 39.3;
+       A   M 39.3;
+       S   M 39.4;
+       A   I 9.7;
+       R   M 39.4;
+       NOP 0;
+  NETWORK
+  TITLE = STAUCHER BODENLEIMUNG
+       A   M 39.6;
+       A   M 39.3;
+       S   M 39.5;
+       O   I 9.0;
+       O   I 9.1;
+       R   M 39.5;
+       NOP 0;
+  NETWORK
+  TITLE = STAUCHER BODENLEIMUNG GESETZT
+       A   M 39.3;
+       S   M 39.6;
+       AN  I 9.6;
+       R   M 39.6;
+       NOP 0;
+  NETWORK
+  TITLE = Tempo Comm.Colle Op.Side
+       A   I 5.7;
+       A   Q 18.4;
+       L   S5TIME#2s;
+       SD  T 47;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = Valve Colle Op.Side
+       A(;
+       ON  I 15.3;
+       O;
+       A   Q 18.4;
+       AN  T 47;
+       );
+       A   I 5.7;
+       A   I 0.2;
+       AN  M 35.4;
+       =   Q 18.4;
+  NETWORK
+  TITLE = Alarme Alim.Colle Op.Side
+       A   Q 18.4;
+       L   S5TIME#15s;
+       SD  T 48;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 48;
+       S   M 35.4;
+  NETWORK
+  TITLE = Alarme Alim.Colle Op.Side RAZ
+       O   M 90.1;
+       ON  I 5.7;
+       R   M 35.4;
+  NETWORK
+  TITLE = Tempo Comm.Colle Dr.Side
+       A   I 8.1;
+       A   Q 18.7;
+       L   S5TIME#2s;
+       SD  T 49;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = Valve Colle Dr.Side
+       A(;
+       ON  I 15.6;
+       O;
+       A   Q 18.7;
+       AN  T 49;
+       );
+       A   I 8.1;
+       A   I 0.2;
+       AN  M 35.5;
+       =   Q 18.7;
+  NETWORK
+  TITLE = Alarme Alim.Colle Dr.Side
+       A   Q 18.7;
+       L   S5TIME#15s;
+       SD  T 50;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 50;
+       S   M 35.5;
+  NETWORK
+  TITLE = Alarme Alim.Colle Dr.Side RAZ
+       O   M 90.1;
+       ON  I 8.1;
+       R   M 35.5;
+  NETWORK
+  // BLD 131;
+       L   QW 18;
+       T   PQW 18;
+  NETWORK
+  TITLE = MERKER => PERIPHERIE
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 40 : VOID
+  BEGIN
+  NETWORK
+  TITLE = BAUSTEINKOMMENTAR
+  NETWORK
+  TITLE = PERIFERIE AUF MERKER
+       L   PIW 12;
+       T   IW 12;
+       L   PIW 14;
+       T   IW 14;
+       L   PIW 10;
+       T   IW 10;
+  NETWORK
+  TITLE = POS.FL.ZEITSCHEIBE ZANGE
+       A   I 15.2;
+       AN  M 70.1;
+       =   M 70.0;
+       A   M 70.0;
+       S   M 70.1;
+       AN  I 15.2;
+       R   M 70.1;
+       NOP 0;
+  NETWORK
+  TITLE = NEG.FL.ZEITSCHEIBE ZANGE
+       AN  I 15.2;
+       AN  M 70.3;
+       =   M 70.2;
+       A   M 70.2;
+       S   M 70.3;
+       A   I 15.2;
+       R   M 70.3;
+       NOP 0;
+  NETWORK
+  TITLE = POS.FL.INIT.LEIMUNG DECKBL.
+       A   I 14.6;
+       AN  M 68.4;
+       =   M 68.3;
+       A   M 68.3;
+       S   M 68.4;
+       AN  I 14.6;
+       R   M 68.4;
+       NOP 0;
+  NETWORK
+  TITLE = NEG.FL.ZEITSCHEIBE LEIMUNG
+       AN  I 14.6;
+       AN  M 64.1;
+       =   M 64.0;
+       A   M 64.0;
+       S   M 64.1;
+       A   I 14.6;
+       R   M 64.1;
+       NOP 0;
+  NETWORK
+  TITLE = MERKER SCHLAUCH VORHANDEN
+       A(;
+       ON  I 15.1;
+       O   I 10.4;
+       );
+       A   M 70.2;
+       O   M 66.2;
+       O   M 66.3;
+       R   M 64.2;
+       A(;
+       O   I 15.4;
+       O   I 15.5;
+       );
+       AN  M 66.2;
+       AN  M 66.3;
+       A   I 15.1;
+       A   M 70.2;
+       AN  I 10.4;
+       S   M 64.2;
+       NOP 0;
+  NETWORK
+  TITLE = BLASLUFT DECKBLATT AS
+       A   I 0.5;
+       AN  Q 20.6;
+       A   I 15.5;
+       =   Q 20.4;
+  NETWORK
+  TITLE = BLASLUFT DECKBLATT BS
+       A   I 0.5;
+       AN  Q 20.5;
+       A   I 15.4;
+       =   Q 20.3;
+  NETWORK
+  TITLE = ZANGE EIN DECKBLATT A.S.
+       A   M 70.0;
+       AN  Q 21.1;
+       AN  M 64.2;
+       O;
+       A   M 70.2;
+       A   Q 21.1;
+       ON  I 15.5;
+       R   Q 20.6;
+       A   I 12.1;
+       AN  M 66.2;
+       A   M 64.2;
+       A   I 15.5;
+       S   Q 20.6;
+       A   Q 20.6;
+       =   Q 20.6;
+  NETWORK
+  TITLE = ZANGE EIN DECKBLATT B.S.
+       A   M 70.0;
+       AN  Q 21.1;
+       AN  M 64.2;
+       O;
+       A   M 70.2;
+       A   Q 21.1;
+       ON  I 15.4;
+       R   Q 20.5;
+       A   I 12.0;
+       AN  M 66.3;
+       A   M 64.2;
+       A   I 15.4;
+       S   Q 20.5;
+       A   Q 20.5;
+       =   Q 20.5;
+  NETWORK
+  TITLE = BEDINGUNG LEIMUNG AS RESET
+       A   M 68.3;
+       AN  M 64.2;
+       AN  Q 21.2;
+       A(;
+       ON  I 10.7;
+       ON  Q 21.3;
+       );
+       O;
+       A   M 64.0;
+       AN  M 64.2;
+       A   Q 21.2;
+       AN  I 10.7;
+       O;
+       A   I 10.5;
+       A   I 10.7;
+       A   Q 21.3;
+       O   M 66.2;
+       =   M 71.0;
+  NETWORK
+  TITLE = BEDINGUNG LEIMUNG AS SETZEN
+       A   M 68.3;
+       A   Q 20.6;
+       AN  Q 21.2;
+       A(;
+       ON  I 10.7;
+       ON  Q 21.3;
+       );
+       O;
+       A   M 64.0;
+       A   Q 20.6;
+       A   Q 21.2;
+       AN  I 10.7;
+       O;
+       AN  I 10.3;
+       A   Q 20.6;
+       A   I 10.7;
+       A   Q 21.3;
+       =   M 71.1;
+  NETWORK
+  TITLE = LEIMUNG DECKBLATT A.S.
+       A(;
+       A   M 71.0;
+       R   M 64.7;
+       A   M 71.1;
+       A   M 64.2;
+       AN  M 66.2;
+       S   M 64.7;
+       A   M 64.7;
+       );
+       A(;
+       O   Q 22.4;
+       O   M 20.7;
+       O   I 0.5;
+       );
+       A   I 15.5;
+       =   Q 20.1;
+  NETWORK
+  TITLE = BEDINGUNG LEIMUNG BS RESET
+       A(;
+       A   M 68.3;
+       AN  M 64.2;
+       AN  Q 21.2;
+       A(;
+       ON  I 10.7;
+       ON  Q 21.3;
+       );
+       O;
+       A   M 64.0;
+       AN  M 64.2;
+       A   Q 21.2;
+       AN  I 10.7;
+       O;
+       A   I 10.5;
+       A   I 10.7;
+       A   Q 21.3;
+       O   M 66.3;
+       );
+       =   M 71.2;
+  NETWORK
+  TITLE = BEDINGUNG LEIMUNG BS SETZEN
+       A   M 68.3;
+       A   Q 20.5;
+       AN  Q 21.2;
+       A(;
+       ON  I 10.7;
+       ON  Q 21.3;
+       );
+       O;
+       A   M 64.0;
+       A   Q 20.5;
+       A   Q 21.2;
+       AN  I 10.7;
+       O;
+       AN  I 10.3;
+       A   Q 20.5;
+       A   I 10.7;
+       A   Q 21.3;
+       =   M 71.3;
+  NETWORK
+  TITLE = LEIMUNG DECKBLATT B.S.
+       A(;
+       A   M 71.2;
+       R   M 64.6;
+       A   M 71.3;
+       A   M 64.2;
+       AN  M 66.3;
+       S   M 64.6;
+       A   M 64.6;
+       );
+       A(;
+       O   Q 22.4;
+       O   M 20.7;
+       O   I 0.5;
+       );
+       A   I 15.4;
+       =   Q 20.0;
+  NETWORK
+  TITLE = POS.FL.INIT.ANWES.D-BLATT AS
+       A   I 12.6;
+       AN  M 67.4;
+       =   M 67.3;
+       A   M 67.3;
+       S   M 67.4;
+       AN  I 12.6;
+       R   M 67.4;
+       NOP 0;
+  NETWORK
+  TITLE = ANWES. DECKBLATTUEBERWACH AS
+       O   I 14.2;
+       O   I 14.3;
+       R   M 66.4;
+       A   M 67.3;
+       A   I 12.5;
+       A   I 15.5;
+       A   Q 20.6;
+       S   M 66.4;
+       A   M 66.4;
+       =   M 66.4;
+  NETWORK
+  TITLE = NEG.FL.INIT.ANWES.D-BLATT AS
+       AN  I 12.6;
+       AN  M 67.6;
+       =   M 67.5;
+       A   M 67.5;
+       S   M 67.6;
+       A   I 12.6;
+       R   M 67.6;
+       NOP 0;
+  NETWORK
+  TITLE = LUECKE ZETTELUEBERWACH.DECKBL.AS
+       A(;
+       O   I 14.2;
+       O   I 14.3;
+       O   I 12.5;
+       R   M 66.1;
+       A   M 67.5;
+       A   I 15.5;
+       S   M 66.1;
+       A   M 66.1;
+       );
+       A   M 67.3;
+       S   M 66.5;
+       O   I 14.2;
+       O   I 14.3;
+       R   M 66.5;
+       A   M 66.5;
+       =   M 66.5;
+  NETWORK
+  TITLE = ZETTELUEBERWACHUNG DECKBL. AS
+       O   M 66.4;
+       O   M 66.5;
+       =   M 66.2;
+  NETWORK
+  TITLE = POS.FL.INIT.ANWES.D-BLATT BS
+       A   I 12.3;
+       AN  M 68.0;
+       =   M 67.7;
+       A   M 67.7;
+       S   M 68.0;
+       AN  I 12.3;
+       R   M 68.0;
+       NOP 0;
+  NETWORK
+  TITLE = ANWES. DECKBLATTUEBERWACH BS
+       O   I 14.2;
+       O   I 14.3;
+       R   M 66.6;
+       A   M 67.7;
+       A   I 12.2;
+       A   I 15.4;
+       A   Q 20.5;
+       S   M 66.6;
+       A   M 66.6;
+       =   M 66.6;
+  NETWORK
+  TITLE = NEG.FL.INIT.ANWES.D-BLATT BS
+       AN  I 12.3;
+       AN  M 68.2;
+       =   M 68.1;
+       A   M 68.1;
+       S   M 68.2;
+       A   I 12.3;
+       R   M 68.2;
+       NOP 0;
+  NETWORK
+  TITLE = LUECKE ZETTELUEBERWACH.DECKBL.BS
+       A(;
+       O   I 14.2;
+       O   I 14.3;
+       O   I 12.2;
+       R   M 67.0;
+       A   M 68.1;
+       A   I 15.4;
+       S   M 67.0;
+       A   M 67.0;
+       );
+       A   M 67.7;
+       S   M 66.7;
+       O   I 14.2;
+       O   I 14.3;
+       R   M 66.7;
+       NOP 0;
+  NETWORK
+  TITLE = ZETTELUEBERWACHUNG DECKBL. BS.
+       O   M 66.6;
+       O   M 66.7;
+       =   M 66.3;
+  NETWORK
+  TITLE = POS. FL.FZ.AUSWURF DECKBLATT AS
+       A   I 13.1;
+       AN  M 68.6;
+       =   M 68.5;
+       A   M 68.5;
+       S   M 68.6;
+       AN  I 13.1;
+       R   M 68.6;
+       NOP 0;
+  NETWORK
+  TITLE = NEG.FL.FZ.AUSWURF DECKBLATT AS
+       AN  I 13.1;
+       AN  M 69.6;
+       =   M 69.5;
+       A   M 69.5;
+       S   M 69.6;
+       A   I 13.1;
+       R   M 69.6;
+       NOP 0;
+  NETWORK
+  TITLE = AUSWURFUEBERWACH. DECKBLATT AS
+       A(;
+       O   M 68.5;
+       O   I 14.3;
+       O   M 69.5;
+       R   M 68.7;
+       AN  Q 20.6;
+       A   M 67.5;
+       A   I 15.5;
+       S   M 68.7;
+       A   M 68.7;
+       );
+       A   M 67.3;
+       S   M 67.1;
+       A   I 14.3;
+       R   M 67.1;
+       NOP 0;
+  NETWORK
+  TITLE = NEG FL.INIT.LUECKE DECKBL.BS
+       AN  I 13.0;
+       AN  M 69.1;
+       =   M 69.0;
+       A   M 69.0;
+       S   M 69.1;
+       A   I 13.0;
+       R   M 69.1;
+       NOP 0;
+  NETWORK
+  TITLE = POS. FL.FZ.AUSWURF DECKBLATT BS
+       A   I 13.0;
+       AN  M 69.3;
+       =   M 69.2;
+       A   M 69.2;
+       S   M 69.3;
+       AN  I 13.0;
+       R   M 69.3;
+       NOP 0;
+  NETWORK
+  TITLE = AUSWURFUEBERWACH. DECKBLATT BS
+       A(;
+       O   M 69.2;
+       O   I 14.2;
+       O   M 69.0;
+       R   M 69.4;
+       AN  Q 20.5;
+       A   M 68.1;
+       A   I 15.4;
+       S   M 69.4;
+       A   M 69.4;
+       );
+       A   M 67.7;
+       S   M 67.2;
+       A   I 14.2;
+       R   M 67.2;
+       NOP 0;
+  NETWORK
+       A   I 13.2;
+       A   Q 19.2;
+       L   S5TIME#2s;
+       SD  T 51;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+       A(;
+       ON  I 25.5;
+       O;
+       A   Q 19.2;
+       AN  T 51;
+       );
+       A   I 13.2;
+       A   I 0.2;
+       AN  M 64.3;
+       =   Q 19.2;
+  NETWORK
+       A   Q 19.2;
+       L   S5TIME#10s;
+       SD  T 52;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 52;
+       S   M 64.3;
+  NETWORK
+       O   M 90.1;
+       ON  I 13.2;
+       R   M 64.3;
+  NETWORK
+       A   I 11.5;
+       A   Q 19.4;
+       L   S5TIME#2s;
+       SD  T 53;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+       A(;
+       ON  I 13.7;
+       O;
+       A   Q 19.4;
+       AN  T 53;
+       );
+       A   I 11.5;
+       A   I 0.2;
+       AN  M 64.4;
+       =   Q 19.4;
+  NETWORK
+       A   Q 19.4;
+       L   S5TIME#10s;
+       SD  T 54;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 54;
+       S   M 64.4;
+  NETWORK
+       O   M 90.1;
+       ON  I 11.5;
+       R   M 64.4;
+  NETWORK
+  TITLE = Bas Niv.Papier BottCap op side
+       A   I 14.7;
+       A   I 13.2;
+       A   I 0.5;
+       S   M 65.3;
+  NETWORK
+  TITLE = RAZ Bas Niv.Papier Bottcap OpSid
+       O   M 90.1;
+       ON  I 13.2;
+       R   M 65.3;
+  NETWORK
+  TITLE = Bas Niv.Papier BottCap Dr.Side
+       A   I 25.6;
+       A   I 11.5;
+       A   I 0.5;
+       S   M 65.7;
+  NETWORK
+  TITLE = RAZ Bas Niv.Papier BottCap drsid
+       O   M 90.1;
+       ON  I 11.5;
+       R   M 65.7;
+  NETWORK
+  TITLE = POS.FL.TAKT STAUCHER
+       L   QB 20;
+       T   PQB 20;
+  NETWORK
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 60 : VOID
+  BEGIN
+  NETWORK
+  TITLE = PERIFERIE AUF MERKER
+  // BLD 131;
+       L   PIW 10;
+       T   IW 10;
+       L   PIB 9;
+       T   IB 9;
+  NETWORK
+       A   I 10.0;
+       A   M 95.3;
+       S   M 25.7;
+  NETWORK
+       ON  M 95.3;
+       ON  I 0.5;
+       R   M 25.7;
+  NETWORK
+  TITLE = NEG.FL.TAKT GEGENWALZEN
+       O   I 10.0;
+       O   M 25.7;
+       =   Q 21.5;
+  NETWORK
+  TITLE = STAUCHER DECKBLATT/WENDESTATION
+       AN  I 9.7;
+       AN  M 65.1;
+       =   M 65.0;
+       A   M 65.0;
+       S   M 65.1;
+       A   I 9.7;
+       R   M 65.1;
+       NOP 0;
+  NETWORK
+  TITLE = STAUCHER NACH DECKBLATT
+       A(;
+       O   M 65.4;
+       O   M 65.5;
+       O   M 65.6;
+       );
+       A   M 65.0;
+       S   M 65.2;
+       O   I 14.2;
+       O   I 14.3;
+       R   M 65.2;
+       NOP 0;
+  NETWORK
+  TITLE = STAUCHER ZAEHLUNG
+       A   M 65.0;
+       S   M 65.4;
+       AN  I 11.6;
+       R   M 65.4;
+       NOP 0;
+  NETWORK
+  TITLE = STAUCHER VOR DECKBLATT
+       A   M 65.0;
+       S   M 65.5;
+       AN  I 11.7;
+       R   M 65.5;
+       NOP 0;
+  NETWORK
+  TITLE = AUSGAENGE => PERIPHERIE
+       A   M 65.0;
+       S   M 65.6;
+       AN  I 15.1;
+       R   M 65.6;
+       NOP 0;
+  NETWORK
+       A(;
+       A   I 11.2;
+       L   S5TIME#1s;
+       SD  T 60;
+       A   I 10.0;
+       R   T 60;
+       NOP 0;
+       NOP 0;
+       A   T 60;
+       );
+       AN  I 10.0;
+       =   M 73.0;
+  NETWORK
+       A   I 15.0;
+       S   M 69.7;
+  NETWORK
+       A   M 90.1;
+       R   M 69.7;
+  NETWORK
+  TITLE = BAUSTEINENDE
+       A   I 1.2;
+       AN  M 69.7;
+       =   Q 25.5;
+  NETWORK
+  // BLD 131;
+       L   QW 20;
+       T   PQW 20;
+  NETWORK
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 300 : VOID
+  NAME: ANLAUF
+  VAR_TEMP
+   conv_akku1 :dword;
+   conv_akku2 :dword;
+   conv_stw   :word;
+   conv_create_db : word;
+   conv_number_of_dbb :word;
+   conv_return_db :word;
+   conv_ret_val   :int ;
+  END_VAR
+  BEGIN
+  NETWORK
+  NETWORK
+       L   255;
+       T    conv_akku1;
+       TAK;
+       T   conv_akku2;
+       L   STW;
+       T   conv_stw;
+       L   conv_akku1;
+       SLW 1;
+       T   conv_number_of_dbb;
+       L     201;
+       T   conv_create_db;
+       L   conv_stw;
+       T   STW;
+       L   conv_akku2;
+       L   conv_akku1;
+       CALL SFC22 (
+        LOW_LIMIT:= conv_create_db,
+        UP_LIMIT	:= conv_create_db,
+        COUNT    := conv_number_of_dbb,
+        RET_VAL	:= conv_ret_val,
+        DB_NUMBER:= conv_return_db
+       );
+       
+       L   255;
+       T    conv_akku1;
+       TAK;
+       T   conv_akku2;
+       L   STW;
+       T   conv_stw;
+       L   conv_akku1;
+       SLW 1;
+       T   conv_number_of_dbb;
+       L     202;
+       T   conv_create_db;
+       L   conv_stw;
+       T   STW;
+       L   conv_akku2;
+       L   conv_akku1;
+       CALL SFC22 (
+        LOW_LIMIT:= conv_create_db,
+        UP_LIMIT	:= conv_create_db,
+        COUNT    := conv_number_of_dbb,
+        RET_VAL	:= conv_ret_val,
+        DB_NUMBER:= conv_return_db
+       );
+       
+       L   10;
+       T    conv_akku1;
+       TAK;
+       T   conv_akku2;
+       L   STW;
+       T   conv_stw;
+       L   conv_akku1;
+       SLW 1;
+       T   conv_number_of_dbb;
+       L     100;
+       T   conv_create_db;
+       L   conv_stw;
+       T   STW;
+       L   conv_akku2;
+       L   conv_akku1;
+       CALL SFC22 (
+        LOW_LIMIT:= conv_create_db,
+        UP_LIMIT	:= conv_create_db,
+        COUNT    := conv_number_of_dbb,
+        RET_VAL	:= conv_ret_val,
+        DB_NUMBER:= conv_return_db
+       );
+       
+  NETWORK
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 303 : VOID
+  NAME: ZYKLMESS
+  BEGIN
+  NETWORK
+  TITLE = MESSEN DER ZYKLUSZEIT
+       L   MW 240;
+       L   0;
+       ==I;
+       L   S5TIME#9s990ms;
+       SF  T 2;
+       L   MW 240;
+       INC 1;
+       T   MW 240;
+       L   100;
+       <=I;
+       BEC;
+       L   0;
+       T   MW 240;
+       L   999;
+       L   T 2;
+       -I;
+       T   MW 242;
+       L   MW 244;
+       <=I;
+       BEC;
+       L   MW 242;
+       T   MW 244;
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 2 : VOID
+  BEGIN
+  NETWORK
+  TITLE = POS.FL.MELD.LOESCHEN
+       A   M 29.3;
+       AN  M 90.2;
+       =   M 90.1;
+       A   M 90.1;
+       S   M 90.2;
+       AN  M 29.3;
+       R   M 90.2;
+       NOP 0;
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 5 : VOID
+  VAR_TEMP
+   lok_kcpar : array [0..1] of word;
+  END_VAR
+  BEGIN
+  NETWORK
+  TITLE = MASCH. PARAMETRIEREN
+       
+       L   'JA';
+       T   lok_kcpar [0];
+       L   'NE';
+       T   lok_kcpar [1];
+       CALL FC 404
+        ( DECK   :=  lok_kcpar [0]
+        , VEN2   :=  lok_kcpar [1]
+        );
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 10 : VOID
+  BEGIN
+  NETWORK
+  TITLE = STOER.QUITT.RESTSTAPELUEBERW.
+       A   M 29.3;
+       =   Q 18.0;
+  NETWORK
+  TITLE = RESET RIDEAU DE SECURIT FEEDER
+       A   I 25.7;
+       =   Q 18.2;
+  NETWORK
+  TITLE = TEST LICHVORHANG/RESTSTAPPEL
+       AN  T 8;
+       L   S5TIME#250ms;
+       SD  T 7;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 7;
+       L   S5TIME#10s;
+       SD  T 8;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = TEST LICHTVORHANG/RESTSTAPPEL
+       A   T 7;
+       =   Q 18.1;
+  NETWORK
+  TITLE = NIEDERHALTER ROT-ANLEGER
+       O(;
+       A   I 3.3;
+       L   S5TIME#2s;
+       SE  T 5;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 5;
+       );
+       O   I 3.3;
+       =   Q 18.3;
+  NETWORK
+  TITLE = Bourrage sortie aligner
+       A   Q 25.1;
+       A   I 6.6;
+       L   S5TIME#800ms;
+       SD  T 56;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 56;
+       S   M 25.4;
+  NETWORK
+       A   M 90.1;
+       R   M 25.4;
+  NETWORK
+  TITLE = BAUSTEINENDE
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 13 : VOID
+  BEGIN
+  NETWORK
+  TITLE = HAUPTANTRIEB
+  NETWORK
+  TITLE = SCHUTZTUEREN GESCHLOSSEN
+       A   I 2.5;
+       AN  I 3.7;
+       AN  I 4.2;
+       AN  I 4.3;
+       AN  I 4.6;
+       AN  I 4.7;
+       AN  I 5.0;
+       AN  I 5.1;
+       AN  I 14.0;
+       AN  I 14.1;
+       AN  I 13.5;
+       =   M 26.0;
+  NETWORK
+  TITLE = BEDINGUNG NULLFAHRT
+       A   I 2.1;
+       S   M 30.6;
+       AN  M 20.6;
+       AN  I 2.1;
+       O   M 30.7;
+       O   I 3.5;
+       R   M 30.6;
+       NOP 0;
+  NETWORK
+  TITLE = BEDINGUNG SCHLEICHGANG EIN
+       A   M 30.6;
+       A   I 2.1;
+       AN  M 35.0;
+       O;
+       A   M 30.7;
+       A   I 3.5;
+       AN  M 35.0;
+       =   M 27.2;
+  NETWORK
+  TITLE = BEDINGUNG SCHLEICHGANG AUS
+       AN  I 2.1;
+       AN  I 2.0;
+       A   M 30.6;
+       O;
+       AN  I 3.5;
+       AN  I 3.4;
+       A   M 30.7;
+       O   M 35.0;
+       =   M 27.4;
+  NETWORK
+  TITLE = BEDING. ROT.-ANLEGER POSITION
+       A   I 3.5;
+       S   M 30.7;
+       AN  I 3.5;
+       AN  M 20.6;
+       O   M 30.6;
+       O   I 2.1;
+       R   M 30.7;
+       NOP 0;
+  NETWORK
+  TITLE = NEG.FL. RESTSTAPPELUEBERWACHU
+       AN  I 3.1;
+       AN  M 29.4;
+       =   M 29.5;
+       A   M 29.5;
+       S   M 29.4;
+       A   I 3.1;
+       R   M 29.4;
+       NOP 0;
+  NETWORK
+  TITLE = UMSCHALTEN AUF VORR.- GESCHW.
+       A   M 29.5;
+       A   Q 22.4;
+       S   M 29.6;
+       ON  M 20.0;
+       O   M 35.0;
+       ON  M 26.3;
+       O   I 3.1;
+       R   M 29.6;
+       NOP 0;
+  NETWORK
+  TITLE = BEDINGUNG VORRUECKEN DAUER
+       A(;
+       A(;
+       O   I 3.2;
+       O   I 4.4;
+       O   I 4.5;
+       O   I 9.0;
+       O   I 9.1;
+       O   I 14.2;
+       O   I 14.3;
+       O   I 15.7;
+       O   I 11.0;
+       O   I 25.1;
+       );
+       =   M 23.3;
+       A   M 23.3;
+       O   M 29.6;
+       );
+       AN  M 30.7;
+       AN  M 30.6;
+       AN  M 35.1;
+       AN  M 35.2;
+       AN  M 35.3;
+       O;
+       A   I 9.0;
+       A   M 35.1;
+       O;
+       A   I 14.3;
+       A   M 35.2;
+       O;
+       A   I 14.2;
+       A   M 35.3;
+       =   M 26.1;
+  NETWORK
+  TITLE = FEHLERMELDUNG LOESCHEN
+       O   M 23.3;
+       O   I 2.1;
+       O   I 3.5;
+       O   I 25.7;
+       O;
+       AN  I 3.1;
+       A   I 2.3;
+       O(;
+       A   I 0.2;
+       L   S5TIME#500ms;
+       SD  T 14;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 14;
+       L   S5TIME#100ms;
+       SP  T 15;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 15;
+       );
+       ON  I 0.2;
+       =   M 29.3;
+  NETWORK
+  TITLE = WEGBEGR. VORR. ROTATIONSANLEGER
+       A   I 3.2;
+       AN  I 2.5;
+       AN  I 3.7;
+       AN  I 4.2;
+       AN  I 4.3;
+       AN  I 4.6;
+       AN  I 4.7;
+       AN  I 5.0;
+       AN  I 5.1;
+       AN  I 14.0;
+       AN  I 14.1;
+       AN  I 13.5;
+       AN  M 35.1;
+       AN  M 35.2;
+       AN  M 35.3;
+       =   M 28.0;
+  NETWORK
+  TITLE = WEGB. VORR. BODENOEFFNUNG. BS
+       A   I 4.4;
+       A(;
+       O   I 4.2;
+       O   I 4.6;
+       );
+       A   I 2.5;
+       AN  I 4.3;
+       AN  I 4.7;
+       AN  I 5.0;
+       AN  I 5.1;
+       AN  I 14.0;
+       AN  I 14.1;
+       AN  I 13.5;
+       AN  M 35.1;
+       AN  M 35.2;
+       AN  M 35.3;
+       =   M 28.1;
+  NETWORK
+  TITLE = WEGB. VORR. BODENOEFFNUNG. AS
+       A   I 4.5;
+       A(;
+       O   I 4.3;
+       O   I 4.7;
+       );
+       A   I 2.5;
+       AN  I 4.2;
+       AN  I 4.6;
+       AN  I 5.0;
+       AN  I 5.1;
+       AN  I 14.0;
+       AN  I 14.1;
+       AN  I 13.5;
+       AN  M 35.1;
+       AN  M 35.2;
+       AN  M 35.3;
+       =   M 28.2;
+  NETWORK
+  TITLE = WEGB. VORR. VENTIL U.BELEIM. BS
+       A(;
+       A   I 9.0;
+       A   I 5.0;
+       AN  M 35.2;
+       AN  M 35.3;
+       O;
+       A   I 9.0;
+       A   I 5.0;
+       A   M 35.1;
+       O;
+       A   I 9.1;
+       A   M 35.1;
+       A   M 83.1;
+       );
+       A   I 2.5;
+       AN  I 3.7;
+       AN  I 4.2;
+       AN  I 4.3;
+       AN  I 4.6;
+       AN  I 4.7;
+       AN  I 5.1;
+       AN  I 14.0;
+       AN  I 14.1;
+       AN  I 13.5;
+       =   M 28.3;
+  NETWORK
+  TITLE = WEGBEGR. VORR. BELEIMUNG AS
+       A   I 9.1;
+       A   I 5.1;
+       A   I 2.5;
+       AN  I 3.7;
+       AN  I 4.2;
+       AN  I 4.3;
+       AN  I 5.0;
+       AN  I 4.6;
+       AN  I 4.7;
+       AN  I 14.0;
+       AN  I 14.1;
+       AN  I 13.5;
+       AN  M 35.1;
+       AN  M 35.2;
+       AN  M 35.3;
+       =   M 28.4;
+  NETWORK
+  TITLE = WEGBEGR. VORR. DECKBLATT B.S.
+       A(;
+       A   I 14.2;
+       A   I 14.0;
+       AN  M 35.1;
+       AN  M 35.2;
+       O;
+       A   I 14.2;
+       A   I 14.0;
+       A   M 35.3;
+       );
+       A   I 14.0;
+       A   I 2.5;
+       AN  I 3.7;
+       AN  I 4.2;
+       AN  I 4.3;
+       AN  I 5.0;
+       AN  I 5.1;
+       AN  I 14.1;
+       AN  I 13.5;
+       AN  I 4.6;
+       AN  I 4.7;
+       =   M 28.5;
+  NETWORK
+  TITLE = WEGBEGR. VORR. DECKBLATT A.S.
+       A(;
+       A   I 14.3;
+       A   I 14.1;
+       AN  M 35.1;
+       AN  M 35.3;
+       O;
+       A   I 14.3;
+       A   I 14.1;
+       A   M 35.2;
+       );
+       A   I 2.5;
+       AN  I 3.7;
+       AN  I 4.2;
+       AN  I 4.3;
+       AN  I 5.0;
+       AN  I 5.1;
+       AN  I 14.0;
+       AN  I 13.5;
+       AN  I 4.6;
+       AN  I 4.7;
+       =   M 28.6;
+  NETWORK
+  TITLE = WEGBEGR. VORR. WEICHE U. AUSWURF
+       A   I 15.7;
+       A   I 13.5;
+       A   I 2.5;
+       AN  I 3.7;
+       AN  I 4.2;
+       AN  I 4.3;
+       AN  I 5.0;
+       AN  I 5.1;
+       AN  I 14.0;
+       AN  I 14.1;
+       AN  I 4.6;
+       AN  I 4.7;
+       AN  M 35.1;
+       AN  M 35.2;
+       AN  M 35.3;
+       =   M 28.7;
+  NETWORK
+  TITLE = BED. WEGBEGRENZT. VORRUECKEN
+       O   M 28.0;
+       O   M 28.1;
+       O   M 28.2;
+       O   M 28.3;
+       O   M 28.4;
+       O   M 28.5;
+       O   M 28.6;
+       O   M 28.7;
+       =   M 26.2;
+  NETWORK
+  TITLE = MASCHINE EIN BS
+       A(;
+       O   I 1.3;
+       O   I 1.4;
+       L   S5TIME#1s;
+       SD  T 10;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 10;
+       );
+       AN  T 13;
+       L   S5TIME#5s;
+       SF  T 11;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = MASCHINE EIN BS
+       O   I 1.3;
+       O   I 1.4;
+       ON  M 26.3;
+       R   M 29.0;
+       O   T 11;
+       O   T 13;
+       S   M 29.0;
+       A   M 29.0;
+       =   Q 17.3;
+  NETWORK
+  TITLE = MASCHINE EIN AS
+       A(;
+       O   I 1.3;
+       O   I 1.4;
+       L   S5TIME#1s;
+       SD  T 12;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 12;
+       );
+       AN  T 11;
+       L   S5TIME#5s;
+       SF  T 13;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = MASCHINE EIN AS
+       O   I 1.4;
+       O   I 1.3;
+       ON  M 26.3;
+       R   M 29.1;
+       O   T 13;
+       O   T 11;
+       S   M 29.1;
+       A   M 29.1;
+       =   Q 17.4;
+  NETWORK
+  TITLE = FLANKE EINTASTER BS
+       A   I 1.3;
+       AN  M 30.1;
+       =   M 30.0;
+       A   M 30.0;
+       S   M 30.1;
+       AN  I 1.3;
+       R   M 30.1;
+       NOP 0;
+  NETWORK
+  TITLE = FLANKE U.EINSCHALTBEREIT HA BS
+       A   M 29.0;
+       A   M 30.0;
+       S   M 30.2;
+       AN  I 1.3;
+       R   M 30.2;
+       NOP 0;
+  NETWORK
+  TITLE = FLANKE EINTASTER AS
+       A   I 1.4;
+       AN  M 30.4;
+       =   M 30.3;
+       A   M 30.3;
+       S   M 30.4;
+       AN  I 1.4;
+       R   M 30.4;
+       NOP 0;
+  NETWORK
+  TITLE = FLANKE U.EINSCHALTBEREIT HA AS
+       A   M 29.1;
+       A   M 30.3;
+       S   M 30.5;
+       AN  I 1.4;
+       R   M 30.5;
+       NOP 0;
+  NETWORK
+  TITLE = GESAMTMELDUNG HA. EIN
+       O   M 30.2;
+       O   M 30.5;
+       =   M 26.4;
+  NETWORK
+  TITLE = HALTKETTE
+       A(;
+       AN  M 45.3;
+       AN  M 45.4;
+       AN  M 65.3;
+       AN  M 65.7;
+       ON  M 25.2;
+       );
+       A   I 24.0;
+       =   M 25.3;
+  NETWORK
+  TITLE = HALTKETTE
+       A   I 1.5;
+       AN  M 26.6;
+       A   M 25.3;
+       =   M 26.3;
+  NETWORK
+  TITLE = HA "AUS" VERZOEGERT
+       A   Q 22.4;
+       L   S5TIME#1s;
+       SF  T 29;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = NOT-AUS BETAETIGT/SCHNELLHALT
+       A(;
+       O   I 2.7;
+       O   I 2.6;
+       O   I 25.2;
+       O   M 81.4;
+       O   M 81.5;
+       O   M 81.7;
+       O   M 82.3;
+       O   M 82.4;
+       O   M 83.1;
+       O   M 83.2;
+       O   M 83.3;
+       O   M 83.4;
+       O   M 83.5;
+       O   M 83.6;
+       O   M 83.7;
+       O   M 84.0;
+       O   M 85.0;
+       O   M 85.1;
+       O   M 85.2;
+       O   M 85.3;
+       O   M 85.6;
+       O   M 85.7;
+       O   M 86.1;
+       O   M 86.2;
+       O   M 86.3;
+       O   M 86.4;
+       O   M 87.5;
+       O;
+       AN  I 0.4;
+       A(;
+       ON  I 3.6;
+       ON  I 1.6;
+       );
+       O   M 65.2;
+       O;
+       AN  M 26.0;
+       A   T 29;
+       O   M 48.7;
+       );
+       A(;
+       O   Q 22.4;
+       O;
+       A   I 0.5;
+       AN  M 26.1;
+       );
+       S   M 26.6;
+       A   M 90.1;
+       R   M 26.6;
+       NOP 0;
+  NETWORK
+       A(;
+       O   M 45.3;
+       O   M 45.4;
+       O   M 65.3;
+       O   M 65.7;
+       O;
+       A   M 95.1;
+       AN  M 25.5;
+       O;
+       A   M 95.2;
+       AN  M 25.5;
+       );
+       AN  T 4;
+       A   I 0.5;
+       L   S5TIME#300ms;
+       SD  T 3;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+       A   T 3;
+       L   S5TIME#300ms;
+       SD  T 4;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  // BLD 131;
+       OPN DB 100;
+       //;
+  NETWORK
+       A(;
+       L   DBW 12;
+       L   75;
+       <=I;
+       );
+       A(;
+       O   M 45.3;
+       O   M 45.4;
+       O   M 65.3;
+       O   M 65.7;
+       );
+       S   M 25.2;
+  NETWORK
+       A   M 90.1;
+       R   M 25.2;
+  NETWORK
+       A(;
+       L   DBW 12;
+       L   130;
+       <=I;
+       );
+       A(;
+       O   M 95.1;
+       O   M 95.2;
+       );
+       A   I 0.5;
+       S   M 25.5;
+  NETWORK
+       A(;
+       L   DBW 12;
+       L   150;
+       >I;
+       );
+       R   M 25.5;
+  NETWORK
+       AN  I 0.5;
+       R   M 25.5;
+  NETWORK
+       A(;
+       L   DBW 12;
+       L   50;
+       >=I;
+       );
+       A   I 0.5;
+       =   M 25.6;
+  NETWORK
+  TITLE = HA. LANGSAM DURCH MASCH.-FUNKT.
+       O   M 45.3;
+       O   M 45.4;
+       O   M 65.3;
+       O   M 65.7;
+       O;
+       A   M 95.1;
+       AN  M 25.5;
+       O;
+       A   M 95.2;
+       AN  M 25.5;
+       =   M 26.7;
+  NETWORK
+  TITLE = VORWARNUNG DURCH MASCHINE
+       A(;
+       O   M 81.4;
+       O   M 81.5;
+       );
+       A(;
+       O   Q 16.0;
+       O   Q 16.1;
+       );
+       =   M 27.0;
+  NETWORK
+  TITLE = MASCHINE EIN (SIGNAL +E01)
+       A   Q 22.4;
+       A   I 0.5;
+       =   Q 17.1;
+  NETWORK
+  TITLE = RUECKMELDUNG MASCHINE EIN
+       A   I 0.5;
+       =   Q 17.2;
+  NETWORK
+  TITLE = DAUER VORRUECKEN
+       O   M 27.5;
+       O;
+       AN  I 3.1;
+       A   Q 22.4;
+       =   Q 16.0;
+  NETWORK
+  TITLE = GESCHW. RESTSTAPELUEBERWACHUNG
+       AN  I 3.1;
+       A   Q 22.4;
+       =   Q 16.2;
+  NETWORK
+  TITLE = WEGBEGRENZTES VORRUECKEN
+       A   M 27.6;
+       =   Q 16.1;
+  NETWORK
+  TITLE = 2-HAND VORRUECKEN
+       A   M 27.7;
+       =   M 27.7;
+  NETWORK
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 15 : VOID
+  BEGIN
+  NETWORK
+  TITLE = KOMMENTARNETZWERK
+  NETWORK
+  TITLE = STOERUNG ABLAGE QUITTIEREN
+       A   M 29.3;
+       =   Q 25.0;
+  NETWORK
+  TITLE = GESCHWINDIGKEITSSCHALTPUNKTE
+       CALL FC 304
+        ( S1     :=  60
+        , S2     :=  110
+        , S3     :=  120
+        , S4     :=  150
+        , S5     :=  180
+        , S6     :=  240
+        , AS1    :=  Q 21.3
+        , AS2    :=  Q 25.1
+        , AS3    :=  Q 21.2
+        , AS4    :=  M 5.3
+        , AS5    :=  Q 21.1
+        , AS6    :=  Q 21.0
+        , AS7    :=  MW 226
+        );
+  NETWORK
+  TITLE = 5 MIN.SIGNAL PRUEF.OFF.BODEN
+       A   Q 21.0;
+       S   M 120.0;
+       AN  Q 21.0;
+       R   M 120.0;
+       A   M 120.0;
+       CU  C 120;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   M 90.1;
+       R   C 120;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = NETZWERKENDE
+       AN  I 0.5;
+       L   S5TIME#1m;
+       SD  T 36;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 36;
+       =   Q 21.4;
+  NETWORK
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 16 : VOID
+  BEGIN
+  NETWORK
+  TITLE = BAUSTEINE M.ZEITKRIT.BEARBEIT.
+       CALL FC 3;
+       CALL FC 14;
+       CALL FC 20;
+       A   M 101.2;
+       JCN   X000;
+     CALL FC 25;
+  X000: NOP 0;
+       CALL FC 30;
+       A   M 101.1;
+       JCN   X001;
+     CALL FC 40;
+  X001: NOP 0;
+       CALL FC 60;
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 50 : VOID
+  BEGIN
+  NETWORK
+  TITLE = BAUSTEINKOMMENTAR
+  NETWORK
+  TITLE = DECKBLATTDRUCKWERK ABHEBUNG
+       A   I 13.6;
+       A   I 0.5;
+       =   Q 20.7;
+  NETWORK
+  TITLE = WEITERLAUF DRUCKWERK DECKBLATT
+       AN  Q 20.7;
+       A   I 13.6;
+       AN  I 13.5;
+       L   S5TIME#2s;
+       SD  T 55;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 55;
+       =   Q 20.2;
+  NETWORK
+  TITLE = BAUSTEINENDE
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 70 : VOID
+  BEGIN
+  NETWORK
+  TITLE = BAUSTEINKOMMENTAR
+  NETWORK
+  TITLE = ANLAGE MANUELL HALT
+       O   Q 17.1;
+       O   Q 22.4;
+       =   Q 24.0;
+  NETWORK
+  TITLE = ANTIRIEB/STEUERSPANNUNG
+       A(;
+       O   M 80.3;
+       O   M 80.6;
+       O   M 80.7;
+       O   M 81.0;
+       O   M 81.1;
+       O   M 81.2;
+       O   M 81.3;
+       );
+       AN  Q 24.2;
+       AN  Q 24.3;
+       AN  Q 24.4;
+       AN  Q 24.5;
+       AN  Q 24.6;
+       AN  Q 24.7;
+       S   Q 24.1;
+       A   Q 22.4;
+       R   Q 24.1;
+       A   Q 24.1;
+       =   Q 24.1;
+  NETWORK
+  TITLE = LEIMUEBERWACHUNG
+       A(;
+       O   M 84.1;
+       O   M 84.2;
+       O   M 84.3;
+       O   M 84.4;
+       O   M 84.5;
+       O   M 85.4;
+       O   M 85.5;
+       );
+       AN  Q 24.1;
+       AN  Q 24.3;
+       AN  Q 24.4;
+       AN  Q 24.5;
+       AN  Q 24.6;
+       AN  Q 24.7;
+       S   Q 24.2;
+       A   Q 22.4;
+       R   Q 24.2;
+       A   Q 24.2;
+       =   Q 24.2;
+  NETWORK
+  TITLE = ANLEGER/AUSRICHTER
+       A(;
+       O   M 81.6;
+       O   M 81.7;
+       O   M 82.0;
+       O   M 82.1;
+       O   M 82.2;
+       O   M 82.3;
+       O   M 82.4;
+       O   M 82.5;
+       O   M 82.6;
+       );
+       AN  Q 24.1;
+       AN  Q 24.2;
+       AN  Q 24.4;
+       AN  Q 24.5;
+       AN  Q 24.6;
+       AN  Q 24.7;
+       S   Q 24.3;
+       A   Q 22.4;
+       R   Q 24.3;
+       A   Q 24.3;
+       =   Q 24.3;
+  NETWORK
+  TITLE = VENTIL/BODENBELEIMUNG
+       A(;
+       O   M 82.7;
+       O   M 83.0;
+       O   M 83.1;
+       O   M 83.2;
+       O   M 83.3;
+       O   M 83.4;
+       O   M 83.5;
+       O   M 83.6;
+       O   M 83.7;
+       O   M 84.0;
+       O   M 87.4;
+       );
+       AN  Q 24.1;
+       AN  Q 24.2;
+       AN  Q 24.3;
+       AN  Q 24.5;
+       AN  Q 24.6;
+       AN  Q 24.7;
+       S   Q 24.4;
+       A   Q 22.4;
+       R   Q 24.4;
+       A   Q 24.4;
+       =   Q 24.4;
+  NETWORK
+  TITLE = DECKBLATT-DRUCKWERK
+       A(;
+       O   M 84.6;
+       O   M 84.7;
+       O   M 85.0;
+       O   M 85.1;
+       O   M 85.2;
+       O   M 85.3;
+       O   M 85.6;
+       O   M 85.7;
+       O   M 86.0;
+       O   M 86.1;
+       );
+       AN  Q 24.1;
+       AN  Q 24.2;
+       AN  Q 24.3;
+       AN  Q 24.4;
+       AN  Q 24.6;
+       AN  Q 24.7;
+       S   Q 24.5;
+       A   Q 22.4;
+       R   Q 24.5;
+       A   Q 24.5;
+       =   Q 24.5;
+  NETWORK
+  TITLE = WEICHE UND AUSWURF
+       A(;
+       O   M 81.4;
+       O   M 81.5;
+       O   M 86.2;
+       O   M 86.3;
+       );
+       AN  Q 24.1;
+       AN  Q 24.2;
+       AN  Q 24.3;
+       AN  Q 24.4;
+       AN  Q 24.5;
+       AN  Q 24.7;
+       S   Q 24.6;
+       A   Q 22.4;
+       R   Q 24.6;
+       A   Q 24.6;
+       =   Q 24.6;
+  NETWORK
+  TITLE = ABLAGE
+       A(;
+       O   M 86.4;
+       O   M 86.5;
+       O   M 86.6;
+       O   M 86.7;
+       O   M 87.0;
+       O   M 87.1;
+       O   M 87.2;
+       O   M 87.3;
+       O   M 87.5;
+       );
+       AN  Q 24.1;
+       AN  Q 24.2;
+       AN  Q 24.3;
+       AN  Q 24.4;
+       AN  Q 24.5;
+       AN  Q 24.6;
+       S   Q 24.7;
+       A   Q 22.4;
+       R   Q 24.7;
+       A   Q 24.7;
+       =   Q 24.7;
+  NETWORK
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 80 : VOID
+  BEGIN
+  NETWORK
+  TITLE = PCS SERVO ENDSTUFENFREIGABE
+       A   I 0.2;
+       L   S5TIME#12s;
+       SF  T 74;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 74;
+       =   Q 17.6;
+       =   Q 17.7;
+  NETWORK
+  TITLE = PCS SERVO REGLERFREIGABE AS
+       A   I 0.4;
+       A   I 0.5;
+       A   I 0.2;
+       A   I 6.0;
+       A   I 6.1;
+       A   I 7.5;
+       =   Q 21.6;
+  NETWORK
+  TITLE = PCS SERVO DRUCKMARKE FEHLT AS
+       A   I 6.3;
+       A   I 7.5;
+       A   I 0.2;
+       A   I 0.5;
+       S   M 95.1;
+       A   M 90.1;
+       R   M 95.1;
+       NOP 0;
+  NETWORK
+  TITLE = STOERUNG AMK-UMRICHTER
+       AN  I 6.0;
+       A(;
+       O   I 7.5;
+       O   I 7.1;
+       );
+       A   I 0.2;
+       S   M 95.0;
+       A   M 90.1;
+       R   M 95.0;
+       NOP 0;
+  NETWORK
+  TITLE = PCS SERVO STOERUNG LOESCHEN
+       A   M 90.1;
+       A   I 0.2;
+       =   Q 17.5;
+  NETWORK
+  TITLE = PCS SERVO REGLERFREIGABE BS
+       A   I 0.4;
+       A   I 0.5;
+       A   I 0.2;
+       A   I 6.0;
+       A   I 6.2;
+       A   I 7.1;
+       =   Q 21.7;
+  NETWORK
+  TITLE = PCS SERVO DRUCKMARKE FEHLT BS
+       A   I 6.4;
+       A   I 7.1;
+       A   I 0.2;
+       A   I 0.5;
+       S   M 95.2;
+       A   M 90.1;
+       R   M 95.2;
+       NOP 0;
+  NETWORK
+       A(;
+       A   I 6.3;
+       A   I 7.5;
+       O;
+       A   I 6.4;
+       A   I 7.1;
+       L   S5TIME#10s;
+       SF  T 33;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 33;
+       );
+       A   I 0.2;
+       A   I 0.5;
+       =   M 95.3;
+  NETWORK
+       A   M 95.3;
+       AN  T 35;
+       L   S5TIME#150ms;
+       SD  T 34;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+       A   T 34;
+       L   S5TIME#150ms;
+       SD  T 35;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+       A   M 95.3;
+       AN  T 34;
+       =   Q 25.7;
+  NETWORK
+       L   QB 25;
+       T   PQB 25;
+  NETWORK
+  TITLE = BAUSTEINENDE
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 199 : VOID
+  BEGIN
+  NETWORK
+  TITLE = STOERMELDUNGEN 001-916
+       OPN DB 201;
+  NETWORK
+  TITLE = DEGROUPING FAULT 001-016
+       L   DBW 200;
+       T   MW 200;
+  NETWORK
+  TITLE = 001 EMERGENCY OFF DR.SIDE
+       A   M 90.1;
+       R   M 201.0;
+       A   I 2.6;
+       =   M 80.0;
+       A   M 80.0;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 002 EMERGENCY OFF OP.SIDE
+       A   M 90.1;
+       R   M 201.1;
+       A   I 2.7;
+       =   M 80.1;
+       A   M 80.1;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 003 EMERGENCY OFF DELIVERY
+       A   M 90.1;
+       R   M 201.2;
+       A   I 25.2;
+       =   M 80.2;
+       A   M 80.2;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 004 CONTROL VOLTAGE MONITOR
+       A   M 90.1;
+       R   M 201.3;
+       A(;
+       ON  I 0.2;
+       ON  I 0.0;
+       );
+       =   M 80.3;
+       A   M 80.3;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 005 COMPLETE STOP CHAIN
+       A   M 90.1;
+       R   M 201.4;
+       AN  I 1.5;
+       A   I 0.2;
+       =   M 80.4;
+       A   M 80.4;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = NR.006 DISJ.PANNEAU IMPRESSION
+       A   M 90.1;
+       R   M 201.5;
+       AN  I 0.1;
+       A   I 0.2;
+       =   M 87.7;
+       A   M 87.7;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 007 INTERLOCKING KEY SWITCH
+       A   M 90.1;
+       R   M 201.6;
+       AN  I 1.2;
+       A   I 0.2;
+       =   M 80.6;
+       A   M 80.6;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 008 DISJ.PANNEAU E10
+       A   M 90.1;
+       R   M 201.7;
+       A   I 0.3;
+       A   I 0.2;
+       =   M 80.7;
+       A   M 80.7;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 009 TEMPERATURE MOTOR
+       A   M 90.1;
+       R   M 200.0;
+       AN  I 1.0;
+       A   I 0.2;
+       =   M 81.0;
+       A   M 81.0;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 010 FAUTE MAIN  E40
+       A   M 90.1;
+       R   M 200.1;
+       AN  I 1.1;
+       A   I 0.2;
+       =   M 81.1;
+       A   M 81.1;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = 011 MONITOR SAFETY SHUTDOWN
+       A   M 90.1;
+       R   M 200.2;
+       A   M 22.2;
+       =   M 81.2;
+       A   M 81.2;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = 012 SAFETY SHUTDOWN ACTVE
+       A   M 90.1;
+       R   M 200.3;
+       AN  Q 22.5;
+       A   I 0.2;
+       =   M 81.3;
+       A   M 81.3;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = 013 MONITORING LIMITED JOG
+       A   M 90.1;
+       R   M 200.4;
+       A(;
+       O   M 24.2;
+       O   M 24.3;
+       );
+       A   I 0.2;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = 014 GUARD DOOR OPEN
+       A   M 90.1;
+       R   M 200.5;
+       AN  M 26.0;
+       A   I 0.2;
+       AN  I 0.4;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 015 JAM TRANSPORT DR. SIDE
+       A   M 90.1;
+       R   M 200.6;
+       AN  I 11.4;
+       A   I 0.2;
+       =   M 81.4;
+       A   M 81.4;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 016 JAM TRANSPORT OP.SIDE
+       A   M 90.1;
+       R   M 200.7;
+       AN  I 11.3;
+       A   I 0.2;
+       =   M 81.5;
+       A   M 81.5;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 001-016
+       L   MW 200;
+       T   DBW 200;
+  NETWORK
+  TITLE = DEGROUPING FAULT 101-116
+       L   DBW 202;
+       T   MW 200;
+  NETWORK
+  TITLE = 101 RESERVE
+       A   M 90.1;
+       R   M 201.0;
+       A   M 100.0;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 102 GUARD OPEN ROTARY FEEDER
+       A   M 90.1;
+       R   M 201.1;
+       AN  I 2.5;
+       A   I 0.2;
+       =   M 81.6;
+       A   M 81.6;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 103 RESERVE
+       A   M 90.1;
+       R   M 201.2;
+       A   M 100.0;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 104 RESERVE
+       A   M 90.1;
+       R   M 201.3;
+       A   M 100.0;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 105 RESERVE
+       A   M 90.1;
+       R   M 201.4;
+       A   M 100.0;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = 106 JAM BELT CYLINDER FEEDER
+       A   M 90.1;
+       R   M 201.5;
+       A(;
+       ON  I 3.6;
+       ON  I 1.6;
+       );
+       A   I 0.2;
+       =   M 81.7;
+       A   M 81.7;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 107 RESERVE
+       A   M 90.1;
+       R   M 201.6;
+       A   M 100.0;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 108 TUBE LEVEL (NOT USE)
+       A   I 3.1;
+       A   Q 16.4;
+       O   M 90.1;
+       R   M 201.7;
+       AN  I 3.0;
+       AN  M 30.7;
+       AN  M 30.6;
+       A   I 0.2;
+       A   I 3.0;
+       =   M 82.0;
+       A   M 82.0;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 109 LIGHT BARRIER FEEDER
+       A   M 90.1;
+       L   S5TIME#1s;
+       SE  T 90;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       A   T 90;
+       R   M 200.0;
+       AN  I 3.0;
+       A   T 24;
+       =   M 82.1;
+       A   M 82.1;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 110 RESERVE
+       A   M 90.1;
+       R   M 200.1;
+       A   M 100.0;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = 111 RESERVE
+       A   M 90.1;
+       R   M 200.2;
+       A   M 100.0;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = 112 RESERVE
+       A   M 90.1;
+       R   M 200.3;
+       A   M 100.0;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = 113 RESERVE
+       A   M 90.1;
+       R   M 200.4;
+       A   M 100.0;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = 114 RESERVE
+       A   M 90.1;
+       R   M 200.5;
+       A   M 100.0;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 115 RESERVE
+       A   M 90.1;
+       R   M 200.6;
+       A   M 100.0;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 116 RESERVE
+       A   M 90.1;
+       R   M 200.7;
+       A   M 100.0;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 101-116
+       L   MW 200;
+       T   DBW 202;
+  NETWORK
+  TITLE = DEGROUPING FAULT 201-216
+       L   DBW 204;
+       T   MW 200;
+  NETWORK
+  TITLE = 201 RESERVE
+       A   M 90.1;
+       R   M 201.0;
+       A   M 100.0;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 202 GUARD OPEN TUBE ALIGNER
+       A   M 90.1;
+       R   M 201.1;
+       A   I 3.7;
+       A   I 0.2;
+       =   M 82.2;
+       A   M 82.2;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 203 RESERVE
+       A   M 90.1;
+       R   M 201.2;
+       A   M 100.0;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 204 RESERVE
+       A   M 90.1;
+       R   M 201.3;
+       A   M 100.0;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 205 JAM TUBE ALIGNER
+       A   M 90.1;
+       R   M 201.4;
+       AN  I 4.0;
+       A   I 0.2;
+       =   M 82.3;
+       A   M 82.3;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = 206 JAM REJECT GATE TUBE ALIGNER
+       A   M 90.1;
+       R   M 201.5;
+       A(;
+       O   I 4.1;
+       O   M 25.4;
+       );
+       A   I 0.2;
+       =   M 82.4;
+       A   M 82.4;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 207 RESERVE
+       A   M 90.1;
+       R   M 201.6;
+       A   M 100.0;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 208 RESERVE
+       A   M 90.1;
+       R   M 201.7;
+       A   M 100.0;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 209 RESERVE
+       A   M 90.1;
+       R   M 200.0;
+       A   M 100.0;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 210 RESERVE
+       A   M 90.1;
+       R   M 200.1;
+       A   M 100.0;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = 211 RESERVE
+       A   M 90.1;
+       R   M 200.2;
+       A   M 100.0;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = 212 RESERVE
+       A   M 90.1;
+       R   M 200.3;
+       A   M 100.0;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = 213 RESERVE
+       A   M 90.1;
+       R   M 200.4;
+       A   M 100.0;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = 214 RESERVE
+       A   M 90.1;
+       R   M 200.5;
+       A   M 100.0;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 215 RESERVE
+       A   M 90.1;
+       R   M 200.6;
+       A   M 100.0;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 216 RESERVE
+       A   M 90.1;
+       R   M 200.7;
+       A   M 100.0;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 201-216
+       L   MW 200;
+       T   DBW 204;
+  NETWORK
+  TITLE = DEGROUPING FAULT 301-316
+       L   DBW 206;
+       T   MW 200;
+  NETWORK
+  TITLE = 301 GUARD,CREASER/OPEN OP.SIDE
+       A   M 90.1;
+       R   M 201.0;
+       A(;
+       O   I 4.3;
+       O   I 4.7;
+       );
+       A   I 0.2;
+       =   M 82.5;
+       A   M 82.5;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 302 GUARD,CREASER/OPEN DR.SIDE
+       A   M 90.1;
+       R   M 201.1;
+       A(;
+       O   I 4.2;
+       O   I 4.6;
+       );
+       A   I 0.2;
+       =   M 82.6;
+       A   M 82.6;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 303 RESERVE
+       A   M 90.1;
+       R   M 201.2;
+       A   M 100.0;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 304 RESERVE
+       A   M 90.1;
+       R   M 201.3;
+       A   M 100.0;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 305 RESERVE
+       A   M 90.1;
+       R   M 201.4;
+       A   M 100.0;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = 306 RESERVE
+       A   M 90.1;
+       R   M 201.5;
+       A   M 100.0;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 307 RESERVE
+       A   M 90.1;
+       R   M 201.6;
+       A   M 100.0;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 308 RESERVE
+       A   M 90.1;
+       R   M 201.7;
+       A   M 100.0;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 309 RESERVE
+       A   M 90.1;
+       R   M 200.0;
+       A   M 100.0;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 310 RESERVE
+       A   M 90.1;
+       R   M 200.1;
+       A   M 100.0;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = 311 RESERVE
+       A   M 90.1;
+       R   M 200.2;
+       A   M 100.0;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = 312 RESERVE
+       A   M 90.1;
+       R   M 200.3;
+       A   M 100.0;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = 313 RESERVE
+       A   M 90.1;
+       R   M 200.4;
+       A   M 100.0;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = 314 RESERVE
+       A   M 90.1;
+       R   M 200.5;
+       A   M 100.0;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 315 RESERVE
+       A   M 90.1;
+       R   M 200.6;
+       A   M 100.0;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 316 RESERVE
+       A   M 90.1;
+       R   M 200.7;
+       A   M 100.0;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 301-316
+       L   MW 200;
+       T   DBW 206;
+  NETWORK
+  TITLE = DEGROUPING FAULT 401-416
+       L   DBW 208;
+       T   MW 200;
+  NETWORK
+  TITLE = 401 GUARD OPEN VALVE, DR.SIDE
+       A   M 90.1;
+       R   M 201.0;
+       A   I 5.1;
+       A   I 0.2;
+       =   M 82.7;
+       A   M 82.7;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 402 GUARD OPEN VALVE, OP.SIDE
+       A   M 90.1;
+       R   M 201.1;
+       A   I 5.0;
+       A   I 0.2;
+       =   M 83.0;
+       A   M 83.0;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 403 WEB BREAK UNWIND VALVE 1
+       O   I 9.0;
+       O   I 9.1;
+       R   M 201.2;
+       A(;
+       O   I 8.5;
+       O   I 8.6;
+       O   I 8.7;
+       );
+       A   I 0.2;
+       =   M 83.1;
+       A   M 83.1;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 404 WEB BREAK IN VALVE UNIT 1
+       A   I 9.0;
+       R   M 201.3;
+       A   M 49.2;
+       A   I 5.4;
+       A   I 0.2;
+       =   M 83.2;
+       A   M 83.2;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 405 JAM DRAW VALVE UNIT 1
+       A   I 9.0;
+       R   M 201.4;
+       A   I 6.5;
+       A   I 5.4;
+       A   I 0.2;
+       =   M 83.3;
+       A   M 83.3;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = 406 JAM DRAW VALVE UNIT 2(N/U)
+       A   I 9.0;
+       R   M 201.5;
+       A   I 7.3;
+       A   I 7.4;
+       A   I 0.2;
+       A   M 101.2;
+       =   M 83.4;
+       A   M 83.4;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 407 PATCH MONITOR VALVE 1
+       A   I 9.0;
+       R   M 201.6;
+       A(;
+       O   M 46.2;
+       O   M 46.3;
+       );
+       A   I 0.2;
+       =   M 83.7;
+       A   M 83.7;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 408 PATCH MONITOR VALVE 2 (N/U)
+       A   I 9.0;
+       R   M 201.7;
+       A(;
+       O   M 46.4;
+       O   M 46.5;
+       );
+       A   I 0.2;
+       A   M 101.2;
+       =   M 84.0;
+       A   M 84.0;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 409 EJECTION VALVE PATCH 1
+       A   M 90.1;
+       R   M 200.0;
+       A   M 48.7;
+       A   I 0.2;
+       =   M 87.4;
+       A   M 87.4;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 410 RESERVE
+       A   M 90.1;
+       R   M 200.1;
+       A   M 100.0;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = 411 HOLD-DOWN BARS, VALVE
+       AN  M 90.1;
+       R   M 200.2;
+       A   I 5.2;
+       A   I 0.2;
+       =   M 83.5;
+       A   M 83.5;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = 412 HOLD-DOWN BELT, VALVE
+       AN  M 90.1;
+       R   M 200.3;
+       A   I 5.3;
+       A   I 0.2;
+       =   M 83.6;
+       A   M 83.6;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = 413 ROLL.PAPER LOW, VALVE
+       A   M 90.1;
+       R   M 200.4;
+       A(;
+       O   M 45.3;
+       O   M 45.4;
+       );
+       A   I 0.2;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = 414 GLUE FILL PROBLEM VALVE
+       A   M 90.1;
+       R   M 200.5;
+       A   M 45.2;
+       A   I 0.2;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 415 GLUE MONITORING VALVE 1
+       A   M 90.1;
+       R   M 200.6;
+       A   I 7.2;
+       A   I 0.2;
+       A   I 5.4;
+       =   M 84.1;
+       A   M 84.1;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 416 GLUE MONITORING VALVE2(N/U)
+       A   M 90.1;
+       R   M 200.7;
+       A   I 8.3;
+       A   I 0.2;
+       A   I 7.4;
+       A   M 101.2;
+       =   M 84.2;
+       A   M 84.2;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = FAULT IN VALVE 1 OR 2
+       O   I 9.0;
+       O;
+       A   I 9.1;
+       A(;
+       AN  M 35.1;
+       R   M 35.6;
+       A   M 83.1;
+       S   M 35.6;
+       A   M 35.6;
+       );
+       R   M 35.1;
+       A(;
+       O   M 83.1;
+       O   M 83.2;
+       O   M 83.3;
+       O   M 83.4;
+       O   M 83.7;
+       O   M 84.0;
+       O   M 87.4;
+       );
+       A   I 0.2;
+       S   M 35.1;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 401-416
+       L   MW 200;
+       T   DBW 208;
+  NETWORK
+  TITLE = DEGROUPING FAULT 501-516
+       L   DBW 210;
+       T   MW 200;
+  NETWORK
+  TITLE = 501 RESERVE
+       A   M 90.1;
+       R   M 201.0;
+       A   M 100.0;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 502 RESERVE
+       A   M 90.1;
+       R   M 201.1;
+       A   M 100.0;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 503 RESERVE
+       A   M 90.1;
+       R   M 201.2;
+       A   M 100.0;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 504 JAM BOTTOM PASTE UNIT
+       A   M 90.1;
+       R   M 201.3;
+       O   M 39.5;
+       O   M 44.4;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 505 RESERVE
+       A   M 90.1;
+       R   M 201.4;
+       A   M 100.0;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = 506 RESERVE
+       A   M 90.1;
+       R   M 201.5;
+       A   M 100.0;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 507 RESERVE
+       A   M 90.1;
+       R   M 201.6;
+       A   M 100.0;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 508 RESERVE
+       A   M 90.1;
+       R   M 201.7;
+       A   M 100.0;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 509 RESERVE
+       A   M 90.1;
+       R   M 200.0;
+       A   M 100.0;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 510 RESERVE
+       A   M 90.1;
+       R   M 200.1;
+       A   M 100.0;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = 511 RESERVE
+       A   M 90.1;
+       R   M 200.2;
+       A   M 100.0;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = 512 RESERVE
+       A   M 90.1;
+       R   M 200.3;
+       A   M 100.0;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = 513 RESERVE
+       A   M 90.1;
+       R   M 200.4;
+       A   M 100.0;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = 514 GLUE FILL PROBLEM BOTT.PAST
+       A   M 90.1;
+       R   M 200.5;
+       A(;
+       O   M 35.4;
+       O   M 35.5;
+       );
+       A   I 0.2;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 515 GLUE MONITOR BOTTOM DR.SIDE
+       A   M 90.1;
+       R   M 200.6;
+       A   I 9.4;
+       A   I 0.2;
+       =   M 84.3;
+       A   M 84.3;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 516 GLUE MONITOR BOTTOM OP.SIDE
+       A   M 90.1;
+       R   M 200.7;
+       A   I 9.3;
+       A   I 0.2;
+       =   M 84.4;
+       A   M 84.4;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 501-516
+       L   MW 200;
+       T   DBW 210;
+  NETWORK
+  TITLE = DEGROUPING FAULT 601-616
+       L   DBW 212;
+       T   MW 200;
+  NETWORK
+  TITLE = 601 GUARD BOTTOM CAP DR.SIDE
+       A   M 90.1;
+       R   M 201.0;
+       A   I 14.1;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 84.6;
+       A   M 84.6;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 602 GUARD BOTTOM CAP OP.SIDE
+       A   M 90.1;
+       R   M 201.1;
+       A   I 14.0;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 84.7;
+       A   M 84.7;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 603 RESERVE
+       A   M 90.1;
+       R   M 201.2;
+       A   M 100.0;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 604 STAUCHER WENDESTATION
+       A   M 90.1;
+       R   M 201.3;
+       A   M 65.2;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 605 JAM DRAW BOTT.CAP DR.SIDE
+       A   I 14.3;
+       R   M 201.4;
+       AN  I 12.1;
+       A   I 15.5;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 85.0;
+       A   M 85.0;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = 606 JAM DRAW BOTT.CAP OP.SIDE
+       A   I 14.2;
+       R   M 201.5;
+       AN  I 12.0;
+       A   I 15.4;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 85.1;
+       A   M 85.1;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 607 PATCH MONI.BOTT.CAP DR.SIDE
+       A   I 14.3;
+       R   M 201.6;
+       A(;
+       O   M 66.5;
+       O   M 66.4;
+       );
+       A   I 15.5;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 85.2;
+       A   M 85.2;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 608 PATCH MONI.BOTT.CAPE OP.SIDE
+       A   I 14.2;
+       R   M 201.7;
+       A(;
+       O   M 66.7;
+       O   M 66.6;
+       );
+       A   I 15.4;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 85.3;
+       A   M 85.3;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 609 BOTTOM CAP EJECTION DR.SIDE
+       A   I 14.3;
+       R   M 200.0;
+       A   M 67.1;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 85.6;
+       A   M 85.6;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 610 BOTTOM CAP EJECTION OP.SIDE
+       A   I 14.2;
+       R   M 200.1;
+       A   M 67.2;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 85.7;
+       A   M 85.7;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = NR.611 PCS STOERUNG AMK-UMR.
+       A   M 90.1;
+       R   M 200.2;
+       A   I 0.2;
+       A   M 95.0;
+       =   M 88.0;
+       A   M 88.0;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = NR.612 PCS DRUCKMARKE FEHLT BS
+       A   M 90.1;
+       R   M 200.3;
+       A   I 0.2;
+       A   M 95.2;
+       =   M 88.2;
+       A   M 88.2;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = NR.613 PCS DRUCKMARKE FEHLT AS
+       A   M 90.1;
+       R   M 200.4;
+       A   I 0.2;
+       A   M 95.1;
+       =   M 88.1;
+       A   M 88.1;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = NR.614 GLUE FILL PROB.BOTT.CAP
+       A   M 90.1;
+       R   M 200.5;
+       A(;
+       O   M 64.3;
+       O   M 64.4;
+       );
+       A   I 0.2;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 615 GLUE MONI.BOTT.CAP DR.SIDE
+       A   M 90.1;
+       R   M 200.6;
+       A   I 14.5;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 85.4;
+       A   M 85.4;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 616 GLUE MONI.BOTT.CAP. OP.SIDE
+       A   M 90.1;
+       R   M 200.7;
+       A   I 14.4;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 85.5;
+       A   M 85.5;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = JAM TIMER BOTTOM CAP
+       A   M 65.2;
+       L   S5TIME#1s;
+       SF  T 43;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+       NOP 0;
+  NETWORK
+  TITLE = JAM BOTTOM CAP DRIVE SIDE
+       O   I 14.3;
+       O;
+       A   T 43;
+       A(;
+       O   I 14.2;
+       O   I 14.3;
+       );
+       R   M 35.2;
+       A(;
+       O   M 85.0;
+       O   M 85.2;
+       O   M 85.6;
+       O   M 65.2;
+       );
+       A   M 101.1;
+       S   M 35.2;
+       NOP 0;
+  NETWORK
+  TITLE = JAM BOTTOM CAP OPERATOR SIDE
+       O   I 14.2;
+       O;
+       A   T 43;
+       A(;
+       O   I 14.2;
+       O   I 14.3;
+       );
+       R   M 35.3;
+       A(;
+       O   M 85.1;
+       O   M 85.3;
+       O   M 85.7;
+       );
+       A   M 101.1;
+       S   M 35.3;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 601-616
+       L   MW 200;
+       T   DBW 212;
+  NETWORK
+  TITLE = UNGROUPING FAULT 701-716
+       L   DBW 214;
+       T   MW 200;
+  NETWORK
+  TITLE = 701 GUARD OPEN BOTT.CAP PRINTER
+       A   M 90.1;
+       R   M 201.0;
+       A   I 13.5;
+       A   I 0.2;
+       A   M 101.1;
+       =   M 86.0;
+       A   M 86.0;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 702 RESERVE
+       A   M 90.1;
+       R   M 201.1;
+       A   M 100.0;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 703 WEB BREAK BOTTOM CAP
+       A   M 90.1;
+       R   M 201.2;
+       A(;
+       A   I 13.3;
+       A   I 15.4;
+       O;
+       A   I 13.4;
+       A   I 15.5;
+       );
+       A   I 0.2;
+       A   M 101.1;
+       =   M 86.1;
+       A   M 86.1;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 704 RESERVE
+       A   M 90.1;
+       R   M 201.3;
+       A   M 100.0;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 705 RESERVE
+       A   M 90.1;
+       R   M 201.4;
+       A   M 100.0;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = 706 RESERVE
+       A   M 90.1;
+       R   M 201.5;
+       A   M 100.0;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 707 RESERVE
+       A   M 90.1;
+       R   M 201.6;
+       A   M 100.0;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 708 RESERVE
+       A   M 90.1;
+       R   M 201.7;
+       A   M 100.0;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 709 RESERVE
+       A   M 90.1;
+       R   M 200.0;
+       A   M 100.0;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 710 RESERVE
+       A   M 90.1;
+       R   M 200.1;
+       A   M 100.0;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = 711 RESERVE
+       A   M 90.1;
+       R   M 200.2;
+       A   M 100.0;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = 712 RESERVE
+       A   M 90.1;
+       R   M 200.3;
+       A   M 100.0;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = 713 ROLL PAPER LOW BOTT.CAP
+       A   M 90.1;
+       R   M 200.4;
+       A(;
+       O   M 65.3;
+       O   M 65.7;
+       );
+       A   I 0.2;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = 714 RESERVE
+       A   M 90.1;
+       R   M 200.5;
+       A   M 100.0;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 715 RESERVE
+       A   M 90.1;
+       R   M 200.6;
+       A   M 100.0;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 716 RESERVE
+       A   M 90.1;
+       R   M 200.7;
+       A   M 100.0;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 701-716
+       L   MW 200;
+       T   DBW 214;
+  NETWORK
+  TITLE = DEGROUPING FAULT 801-816
+       L   DBW 216;
+       T   MW 200;
+  NETWORK
+  TITLE = 801 RESERVE
+       A   M 90.1;
+       R   M 201.0;
+       A   M 100.0;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 802 RESERVE
+       A   M 90.1;
+       R   M 201.1;
+       A   M 100.0;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 803 RESERVE
+       A   M 90.1;
+       R   M 201.2;
+       A   M 100.0;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 804 RESERVE
+       A   M 90.1;
+       R   M 201.3;
+       A   M 100.0;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 805 JAM REJECT GATE
+       A   M 90.1;
+       R   M 201.4;
+       A   I 11.1;
+       A   I 0.2;
+       =   M 86.2;
+       A   M 86.2;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = 806 JAM EJECTOR BELT
+       A   M 90.1;
+       R   M 201.5;
+       A   M 73.0;
+       A   I 0.2;
+       =   M 86.3;
+       A   M 86.3;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 807 RESERVE
+       A   M 90.1;
+       R   M 201.6;
+       A   M 100.0;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 808 RESERVE
+       A   M 90.1;
+       R   M 201.7;
+       A   M 100.0;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 809 RESERVE
+       A   M 90.1;
+       R   M 200.0;
+       A   M 100.0;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 810 RESERVE
+       A   M 90.1;
+       R   M 200.1;
+       A   M 100.0;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = 811 RESERVE
+       A   M 90.1;
+       R   M 200.2;
+       A   M 100.0;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = 812 RESERVE
+       A   M 90.1;
+       R   M 200.3;
+       A   M 100.0;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = 813 RESERVE
+       A   M 90.1;
+       R   M 200.4;
+       A   M 100.0;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = 814 RESERVE
+       A   M 90.1;
+       R   M 200.5;
+       A   M 100.0;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 815 RESERVE
+       A   M 90.1;
+       R   M 200.6;
+       A   M 100.0;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 816 RESERVE
+       A   M 90.1;
+       R   M 200.7;
+       A   M 100.0;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 801-816
+       L   MW 200;
+       T   DBW 216;
+  NETWORK
+  TITLE = DEGROUPING FAULT 901-916
+       L   DBW 218;
+       T   MW 200;
+  NETWORK
+  TITLE = 901 RESERVE
+       A   M 90.1;
+       R   M 201.0;
+       A   M 100.0;
+       S   M 201.0;
+       NOP 0;
+  NETWORK
+  TITLE = 902 RESERVE
+       A   M 90.1;
+       R   M 201.1;
+       A   M 100.0;
+       S   M 201.1;
+       NOP 0;
+  NETWORK
+  TITLE = 903 RESERVE
+       A   M 90.1;
+       R   M 201.2;
+       A   M 100.0;
+       S   M 201.2;
+       NOP 0;
+  NETWORK
+  TITLE = 904 RESERVE
+       A   M 90.1;
+       R   M 201.3;
+       A   M 100.0;
+       S   M 201.3;
+       NOP 0;
+  NETWORK
+  TITLE = 905 JAM COUNT.+SEPARATIN STATION
+       A   M 90.1;
+       R   M 201.4;
+       A   I 24.6;
+       A   I 0.2;
+       =   M 86.4;
+       A   M 86.4;
+       S   M 201.4;
+       NOP 0;
+  NETWORK
+  TITLE = 906 JAM PACKET FORM./DELIVERY
+       A   M 90.1;
+       R   M 201.5;
+       A   I 25.3;
+       A   I 0.2;
+       =   M 87.5;
+       A   M 87.5;
+       S   M 201.5;
+       NOP 0;
+  NETWORK
+  TITLE = 907 RESERVE
+       A   M 90.1;
+       R   M 201.6;
+       A   M 100.0;
+       S   M 201.6;
+       NOP 0;
+  NETWORK
+  TITLE = 908 NO AIR AT DELIVERY
+       A   M 90.1;
+       R   M 201.7;
+       A   I 24.3;
+       A   I 0.2;
+       =   M 86.7;
+       A   M 86.7;
+       S   M 201.7;
+       NOP 0;
+  NETWORK
+  TITLE = 909 CIRCUIT BREAKER MOTOR DELIV.
+       A   M 90.1;
+       R   M 200.0;
+       A   I 24.4;
+       A   I 0.2;
+       =   M 87.0;
+       A   M 87.0;
+       S   M 200.0;
+       NOP 0;
+  NETWORK
+  TITLE = 910 FREQUENCY CONVERTER DELIVERY
+       A   M 90.1;
+       R   M 200.1;
+       A   I 24.5;
+       A   I 0.2;
+       =   M 87.1;
+       A   M 87.1;
+       S   M 200.1;
+       NOP 0;
+  NETWORK
+  TITLE = 911 DRIVE DELIVERY
+       A   M 90.1;
+       R   M 200.2;
+       A   I 24.7;
+       A   I 0.2;
+       =   M 87.2;
+       A   M 87.2;
+       S   M 200.2;
+       NOP 0;
+  NETWORK
+  TITLE = 912 DELIVERY NOT READY
+       A   M 90.1;
+       R   M 200.3;
+       A   I 25.0;
+       A   I 0.2;
+       =   M 87.3;
+       A   M 87.3;
+       S   M 200.3;
+       NOP 0;
+  NETWORK
+  TITLE = 913 MAX SIDE ADJUST. DELIVERY
+       A   M 90.1;
+       R   M 200.4;
+       AN  I 24.1;
+       A   I 0.2;
+       =   M 86.5;
+       A   M 86.5;
+       S   M 200.4;
+       NOP 0;
+  NETWORK
+  TITLE = 914 MIN SIDE ADJUST. DELIVERY
+       A   M 90.1;
+       R   M 200.5;
+       AN  I 24.2;
+       A   I 0.2;
+       =   M 86.6;
+       A   M 86.6;
+       S   M 200.5;
+       NOP 0;
+  NETWORK
+  TITLE = 915 ADJ.LATTERAL DELIVERY PROBL.
+       A   M 90.1;
+       R   M 200.6;
+       AN  I 25.4;
+       A   I 0.2;
+       S   M 200.6;
+       NOP 0;
+  NETWORK
+  TITLE = 916 JAM BEGINNING OF DELIVERY
+       A   M 90.1;
+       R   M 200.7;
+       A   M 69.7;
+       S   M 200.7;
+       NOP 0;
+  NETWORK
+  TITLE = REGROUPING FAULT 901-916
+       L   MW 200;
+       T   DBW 218;
+  NETWORK
+  TITLE = UNGROUPING FAULT 161-176
+       L   DBW 220;
+       T   MW 200;
+  NETWORK
+  TITLE = BAUSTEINENDE
+  // BLD 131;
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 200 : VOID
+  BEGIN
+  NETWORK
+  TITLE = FEHLER NR 001-016
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 200
+        , ALT    :=  DBW 2
+        , FEH    :=  1
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 36.0
+        );
+  NETWORK
+  TITLE = FEHLER NR 101-116
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 202
+        , ALT    :=  DBW 4
+        , FEH    :=  101
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 36.1
+        );
+  NETWORK
+  TITLE = FEHLER NR 201-216
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 204
+        , ALT    :=  DBW 6
+        , FEH    :=  201
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 36.2
+        );
+  NETWORK
+  TITLE = FEHLER NR 301-316
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 206
+        , ALT    :=  DBW 8
+        , FEH    :=  301
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 36.3
+        );
+  NETWORK
+  TITLE = FEHLER NR 401-416
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 208
+        , ALT    :=  DBW 10
+        , FEH    :=  401
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 36.4
+        );
+  NETWORK
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 201 : VOID
+  BEGIN
+  NETWORK
+  TITLE = FEHLER NR 501-516
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 210
+        , ALT    :=  DBW 12
+        , FEH    :=  501
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 36.5
+        );
+  NETWORK
+  TITLE = FEHLER NR 601-616
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 212
+        , ALT    :=  DBW 14
+        , FEH    :=  601
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 36.6
+        );
+  NETWORK
+  TITLE = FEHLER NR 701-716
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 214
+        , ALT    :=  DBW 16
+        , FEH    :=  701
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 36.7
+        );
+  NETWORK
+  TITLE = FEHLER NR 801-816
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 216
+        , ALT    :=  DBW 18
+        , FEH    :=  801
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 37.0
+        );
+  NETWORK
+  TITLE = FEHLER NR 901-916
+       // new sorted by S7Konverter *TM*
+       CALL FC 500
+        ( NEU    :=  DBW 218
+        , ALT    :=  DBW 20
+        , FEH    :=  901
+        , DBAL   :=  DB 201
+        , DBNR   :=  DB 202
+        , FEHN   :=  M 37.1
+        );
+  NETWORK
+  TITLE = MELDUNG ALLGEMEIN
+       O   M 36.0;
+       O   M 35.4;
+       O   M 35.5;
+       O   M 45.2;
+       O   M 64.3;
+       O   M 64.4;
+       O   M 81.6;
+       O   M 81.7;
+       O   M 36.2;
+       O   M 36.3;
+       O;
+       A   M 36.4;
+       AN  M 45.3;
+       AN  M 45.4;
+       O   M 36.5;
+       O;
+       A   M 36.6;
+       AN  M 95.1;
+       AN  M 95.2;
+       O;
+       A   M 36.7;
+       AN  M 65.3;
+       AN  M 65.7;
+       O   M 37.0;
+       O   M 37.1;
+       =   M 35.0;
+  NETWORK
+  // BLD 131;
+       A   M 90.1;
+       JCN   X000;
+     CALL FC 505;
+  X000: NOP 0;
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 202 : VOID
+  BEGIN
+  NETWORK
+  TITLE = FEHLERPUFFER LOESCHEN
+       CALL FC 502
+        ( LOES   :=  M 90.1
+        , _TIME  :=  T 103
+        , DBAL   :=  DB 201
+        , ALEN   :=  30
+        , DBNR   :=  DB 202
+        , NREN   :=  253
+        );
+  NETWORK
+  TITLE = Lecture zone tampon erreur
+       // new sorted by S7Konverter *TM*
+       CALL FC 503
+        ( DBNR   :=  DB 202
+        , T1     :=  T 101
+        , _TIME  :=  S5TIME#1s
+        , LOES   :=  M 90.1
+        , FEHL   :=  MW 220
+        , ANZ    :=  M 214.0
+        , STRO   :=  M 200.0
+        , LODI   :=  M 200.0
+        );
+  NETWORK
+  TITLE = Affichage faute ecran BCD
+       CALL FC 504;
+  NETWORK
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 360 : VOID
+  NAME: CAMERA
+  BEGIN
+  NETWORK
+  // BLD 131;
+       L   PIB 3;
+       T   IB 3;
+       L   PIB 7;
+       T   IB 7;
+       L   PIB 11;
+       T   IB 11;
+       //;
+  NETWORK
+       A   I 9.7;
+       AN  M 52.1;
+       =   M 52.0;
+  NETWORK
+       A   I 9.7;
+       =   M 52.1;
+  NETWORK
+       A   I 7.5;
+       AN  M 52.3;
+       =   M 52.2;
+  NETWORK
+       A   I 7.5;
+       =   M 52.3;
+  NETWORK
+       A   M 52.2;
+       S   M 54.7;
+  NETWORK
+  // BLD 131;
+       AN  M 52.0;
+       JC  M001;
+       L   MW 54;
+       SRW 1;
+       T   MW 54;
+  M001:NOP 0;
+  
+END_FUNCTION
+  
+FUNCTION FC 538 : VOID
+  NAME: COMPR
+  VAR_OUTPUT
+    AKT       :bool;      // AKT 
+    ERR       :bool;      // ERR 
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5520  (FB 238):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 539 : VOID
+  NAME: DELETE
+  VAR_INPUT
+    _TYPE     :word;      // TYPE
+    NUM       :byte;      // NUM 
+  END_VAR
+  VAR_OUTPUT
+    ERR       :byte;      // ERR 
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5537  (FB 239):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 544 : VOID
+  NAME: SEND
+  VAR_INPUT
+    SSNR      :word;      // SSNR
+    A_NR      :word;      // A-NR
+    ANZW      :word;      // ANZW
+    QTYP      :word;      // QTYP
+    DBNR      :word;      // DBNR
+    QANF      :int;       // QANF
+    QLAE      :int;       // QLAE
+  END_VAR
+  VAR_OUTPUT
+    PAFE      :byte;      // PAFE
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5559  (FB 244):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 545 : VOID
+  NAME: RECEIVE
+  VAR_INPUT
+    SSNR      :word;      // SSNR
+    A_NR      :word;      // A-NR
+    ANZW      :word;      // ANZW
+    ZTYP      :word;      // ZTYP
+    DBNR      :word;      // DBNR
+    ZANF      :int;       // ZANF
+    ZLAE      :int;       // ZLAE
+  END_VAR
+  VAR_OUTPUT
+    PAFE      :byte;      // PAFE
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5581  (FB 245):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 546 : VOID
+  NAME: FETCH
+  VAR_INPUT
+    SSNR      :word;      // SSNR
+    A_NR      :word;      // A-NR
+    ANZW      :word;      // ANZW
+    ZTYP      :word;      // ZTYP
+    DBNR      :word;      // DBNR
+    ZANF      :int;       // ZANF
+    ZLAE      :int;       // ZLAE
+  END_VAR
+  VAR_OUTPUT
+    PAFE      :byte;      // PAFE
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5603  (FB 246):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 547 : VOID
+  NAME: CONTROL
+  VAR_INPUT
+    SSNR      :word;      // SSNR
+    A_NR      :word;      // A-NR
+    ANZW      :word;      // ANZW
+  END_VAR
+  VAR_OUTPUT
+    PAFE      :byte;      // PAFE
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5621  (FB 247):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 548 : VOID
+  NAME: RESET
+  VAR_INPUT
+    SSNR      :word;      // SSNR
+    A_NR      :word;      // A-NR
+  END_VAR
+  VAR_OUTPUT
+    PAFE      :byte;      // PAFE
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5638  (FB 248):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 549 : VOID
+  NAME: SYNCHRON
+  VAR_INPUT
+    SSNR      :word;      // SSNR
+    BLGR      :word;      // BLGR
+  END_VAR
+  VAR_OUTPUT
+    PAFE      :byte;      // PAFE
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5655  (FB 249):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 550 : VOID
+  NAME: RLG_AE  // RLG:AE  
+  VAR_INPUT
+    BG        :int;       // BG  
+    KNKT      :word;      // KNKT
+    OGR       :int;       // OGR 
+    UGR       :int;       // UGR 
+    EINZ      :bool;      // EINZ
+  END_VAR
+  VAR_OUTPUT
+    XA        :word;      // XA  
+    _FB       :bool;      // FB  
+    BU        :bool;      // BU  
+    TBIT      :bool;      // TBIT
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5678  (FB 250):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+FUNCTION FC 551 : VOID
+  NAME: RLG_AA  // RLG:AA  
+  VAR_INPUT
+    XE        :word;      // XE  
+    BG        :int;       // BG  
+    KNKT      :word;      // KNKT
+    OGR       :int;       // OGR 
+    UGR       :int;       // UGR 
+  END_VAR
+  VAR_OUTPUT
+    FEH       :bool;      // FEH 
+    BU        :bool;      // BU  
+  END_VAR
+  BEGIN
+  NETWORK
+  //      ASM 0;
+  // *** Error in Line    5699  (FB 251):  Command not defined. ***
+  
+  
+END_FUNCTION
+  
+ORGANIZATION_BLOCK OB 1
+VAR_TEMP
+  OB1_EV_CLASS : BYTE ;	//Bits 0-3 = 1 (Coming event), Bits 4-7 = 1 (Event class 1)
+  OB1_SCAN_1 : BYTE ;	//1 (Cold restart scan 1 of OB 1), 3 (Scan 2-n of OB 1)
+  OB1_PRIORITY : BYTE ;	//1 (Priority of 1 is lowest)
+  OB1_OB_NUMBR : BYTE ;	//1 (Organization block 1, OB1)
+  OB1_RESERVED_1 : BYTE ;	//Reserved for system
+  OB1_RESERVED_2 : BYTE ;	//Reserved for system
+  OB1_PREV_CYCLE : INT ;	//Cycle time of previous OB1 scan (milliseconds)
+  OB1_MIN_CYCLE : INT ;	//Minimum cycle time of OB1 (milliseconds)
+  OB1_MAX_CYCLE : INT ;	//Maximum cycle time of OB1 (milliseconds)
+  OB1_DATE_TIME : DATE_AND_TIME ;	//Date and time OB1 started
+  END_VAR
+  BEGIN
+  NETWORK
+  TITLE = ZYKLISCHE BEARBEITUNG
+       CALL FC 16;
+       CALL FC 2;
+       CALL FC 303;
+       CALL FC 16;
+       CALL FC 10;
+       CALL FC 16;
+       CALL FC 13;
+       CALL FC 16;
+       CALL FC 14;
+       CALL FC 16;
+       CALL FC 15;
+       CALL FC 16;
+       CALL FC 50;
+       CALL FC 16;
+       CALL FC 60;
+       CALL FC 16;
+       CALL FC 70;
+       CALL FC 16;
+       CALL FC 80;
+       CALL FC 16;
+       CALL FC 199;
+       CALL FC 16;
+       CALL FC 200;
+       CALL FC 16;
+       CALL FC 201;
+       CALL FC 16;
+       CALL FC 202;
+       CALL FC 16;
+  NETWORK
+       CALL FC 16;
+       CALL FC 2;
+       CALL FC 303;
+       CALL FC 16;
+       CALL FC 10;
+       CALL FC 16;
+       CALL FC 13;
+       CALL FC 16;
+       CALL FC 14;
+       CALL FC 16;
+       CALL FC 15;
+       CALL FC 16;
+       CALL FC 50;
+       CALL FC 16;
+       CALL FC 60;
+       CALL FC 16;
+       CALL FC 70;
+       CALL FC 16;
+       CALL FC 199;
+       CALL FC 16;
+       CALL FC 200;
+       CALL FC 16;
+       CALL FC 201;
+       CALL FC 16;
+       CALL FC 202;
+       CALL FC 16;
+  
+  
+END_ORGANIZATION_BLOCK
+  
+ORGANIZATION_BLOCK OB 101
+    // *** Warning in Line    5780:  If using an S5-115U, change to OB100.
+VAR_TEMP
+  OB101_EV_CLASS : BYTE ;	//16#13, Event class 1, Entering event state, Event logged in diagnostic buffer
+  OB101_STRTUP : BYTE ;	//16#81/82/83/84 Method of startup
+  OB101_PRIORITY : BYTE ;	//27 (Priority of 1 is lowest)
+  OB101_OB_NUMBR : BYTE ;	//101 (Organization block 101, OB101)
+  OB101_RESERVED_1 : BYTE ;	//Reserved for system
+  OB101_RESERVED_2 : BYTE ;	//Reserved for system
+  OB101_STOP : WORD ;	//Event that caused CPU to stop (16#4xxx)
+  OB101_STRT_INFO : DWORD ;	//Information on how system started
+  OB101_DATE_TIME : DATE_AND_TIME ;	//Date and time OB101 started
+  END_VAR
+  BEGIN
+  NETWORK
+  TITLE = DB`S EINRICHTEN
+       CALL FC 300;
+  NETWORK
+  TITLE = PARAMETRIEREN MASCH.
+       CALL FC 5;
+  NETWORK
+  TITLE = BAUSTEINENDE
+  
+  
+END_ORGANIZATION_BLOCK
+//  
+// ORGANIZATION_BLOCK OB 22
+//  // *** Error in Line    5805  (OB  22):   The program in the OB must be formulated differently (for example, using SFCs). ***
+//VAR_TEMP
+//  loc0: ARRAY [0..19] of BYTE;
+//  END_VAR
+//  BEGIN
+//  NETWORK
+//  TITLE = MASCH.PARAMETRIEREN
+//       CALL FC 5;
+//  NETWORK
+//  TITLE = DATENBAUSTEINE EINRICHTEN
+//       CALL FC 300;
+//  NETWORK
+//  TITLE = BAUSTEIENDE
+//  
+//  
+//END_ORGANIZATION_BLOCK
+//  
+// ORGANIZATION_BLOCK OB 31
+//  // *** Error in Line    5823  (OB  31):   The program in the OB must be formulated differently (for example, using SFCs). ***
+//VAR_TEMP
+//  loc0: ARRAY [0..19] of BYTE;
+//  END_VAR
+//  BEGIN
+//  NETWORK
+//  //      ASM 0;
+//  // *** Error in Line    5831  (OB  31):  Command not defined. ***
+//  
+//  
+//END_ORGANIZATION_BLOCK
+  
+FUNCTION FC 1 : VOID
+  BEGIN
+  NETWORK
+  TITLE = TEST,REAKTIONSZEIT DER SPS
+       L   PIB 9;
+       T   MB 76;
+       O   I 9.7;
+       O   M 76.7;
+       L   S5TIME#20ms;
+       SF  T 1;
+       A   T 1;
+       =   M 78.0;
+       L   MB 78;
+       T   PQB 12;
+       T   QB 12;
+  
+  
+END_FUNCTION
+  
+DATA_BLOCK DB 1
+  
+  
+STRUCT  
+    D_0 : word := W#16#4442;
+    D_1 : word := W#16#3120;
+    D_2 : word := W#16#5446;
+    D_3 : word := W#16#423A;
+    D_4 : word := W#16#204F;
+    D_5 : word := W#16#4231;
+    D_6 : word := W#16#3320;
+    D_7 : word := W#16#3130;
+    D_8 : word := W#16#3020;
+    D_9 : word := W#16#3B20;
+    D_10 : word := W#16#5344;
+    D_11 : word := W#16#503A;
+    D_12 : word := W#16#2057;
+    D_13 : word := W#16#4420;
+    D_14 : word := W#16#3530;
+    D_15 : word := W#16#3020;
+    D_16 : word := W#16#3B20;
+    D_17 : word := W#16#454E;
+    D_18 : word := W#16#4420;
+  END_STRUCT
+BEGIN
+
+END_DATA_BLOCK
+  
+DATA_BLOCK DB 100
+  
+  
+STRUCT  
+    D_0 : word := W#16#2;
+    D_1 : word := W#16#3;
+    D_2 : word := W#16#CA;
+    D_3 : word := W#16#0;
+    D_4 : word := W#16#CC;
+    D_5 : word := W#16#1;
+    D_6 : word := W#16#204;
+    D_7 : word := W#16#0;
+    D_8 : word := W#16#0;
+    D_9 : word := W#16#0;
+    D_10 : word := W#16#0;
+    D_11 : word := W#16#0;
+    D_12 : word := W#16#0;
+    D_13 : word := W#16#0;
+    D_14 : word := W#16#0;
+    D_15 : word := W#16#0;
+    D_16 : word := W#16#0;
+    D_17 : word := W#16#0;
+    D_18 : word := W#16#0;
+    D_19 : word := W#16#0;
+    D_20 : word := W#16#0;
+    D_21 : word := W#16#0;
+    D_22 : word := W#16#0;
+    D_23 : word := W#16#0;
+    D_24 : word := W#16#0;
+    D_25 : word := W#16#0;
+    D_26 : word := W#16#0;
+    D_27 : word := W#16#0;
+    D_28 : word := W#16#0;
+    D_29 : word := W#16#0;
+    D_30 : word := W#16#0;
+    D_31 : word := W#16#0;
+    D_32 : word := W#16#0;
+    D_33 : word := W#16#0;
+    D_34 : word := W#16#0;
+    D_35 : word := W#16#0;
+    D_36 : word := W#16#0;
+    D_37 : word := W#16#0;
+    D_38 : word := W#16#0;
+    D_39 : word := W#16#0;
+    D_40 : word := W#16#0;
+    D_41 : word := W#16#0;
+    D_42 : word := W#16#0;
+    D_43 : word := W#16#0;
+    D_44 : word := W#16#0;
+    D_45 : word := W#16#0;
+    D_46 : word := W#16#0;
+  END_STRUCT
+BEGIN
+
+END_DATA_BLOCK
+  
+DATA_BLOCK DB 201
+  
+  
+STRUCT  
+    D_0 : word := W#16#0;
+    D_1 : word := W#16#0;
+    D_2 : word := W#16#0;
+    D_3 : word := W#16#0;
+    D_4 : word := W#16#0;
+    D_5 : word := W#16#0;
+    D_6 : word := W#16#0;
+    D_7 : word := W#16#0;
+    D_8 : word := W#16#0;
+    D_9 : word := W#16#0;
+    D_10 : word := W#16#0;
+    D_11 : word := W#16#0;
+    D_12 : word := W#16#0;
+    D_13 : word := W#16#0;
+    D_14 : word := W#16#0;
+    D_15 : word := W#16#0;
+    D_16 : word := W#16#0;
+    D_17 : word := W#16#0;
+    D_18 : word := W#16#0;
+    D_19 : word := W#16#0;
+    D_20 : word := W#16#0;
+    D_21 : word := W#16#0;
+    D_22 : word := W#16#0;
+    D_23 : word := W#16#0;
+    D_24 : word := W#16#0;
+    D_25 : word := W#16#0;
+    D_26 : word := W#16#0;
+    D_27 : word := W#16#0;
+    D_28 : word := W#16#0;
+    D_29 : word := W#16#0;
+    D_30 : word := W#16#0;
+    D_31 : word := W#16#0;
+    D_32 : word := W#16#0;
+    D_33 : word := W#16#0;
+    D_34 : word := W#16#0;
+    D_35 : word := W#16#0;
+    D_36 : word := W#16#0;
+    D_37 : word := W#16#0;
+    D_38 : word := W#16#0;
+    D_39 : word := W#16#0;
+    D_40 : word := W#16#0;
+    D_41 : word := W#16#0;
+    D_42 : word := W#16#0;
+    D_43 : word := W#16#0;
+    D_44 : word := W#16#0;
+    D_45 : word := W#16#0;
+    D_46 : word := W#16#0;
+    D_47 : word := W#16#0;
+    D_48 : word := W#16#0;
+    D_49 : word := W#16#0;
+    D_50 : word := W#16#0;
+    D_51 : word := W#16#0;
+    D_52 : word := W#16#0;
+    D_53 : word := W#16#0;
+    D_54 : word := W#16#0;
+    D_55 : word := W#16#0;
+    D_56 : word := W#16#0;
+    D_57 : word := W#16#0;
+    D_58 : word := W#16#0;
+    D_59 : word := W#16#0;
+    D_60 : word := W#16#0;
+    D_61 : word := W#16#0;
+    D_62 : word := W#16#0;
+    D_63 : word := W#16#0;
+    D_64 : word := W#16#0;
+    D_65 : word := W#16#0;
+    D_66 : word := W#16#0;
+    D_67 : word := W#16#0;
+    D_68 : word := W#16#0;
+    D_69 : word := W#16#0;
+    D_70 : word := W#16#0;
+    D_71 : word := W#16#0;
+    D_72 : word := W#16#0;
+    D_73 : word := W#16#0;
+    D_74 : word := W#16#0;
+    D_75 : word := W#16#0;
+    D_76 : word := W#16#0;
+    D_77 : word := W#16#0;
+    D_78 : word := W#16#0;
+    D_79 : word := W#16#0;
+    D_80 : word := W#16#0;
+    D_81 : word := W#16#0;
+    D_82 : word := W#16#0;
+    D_83 : word := W#16#0;
+    D_84 : word := W#16#0;
+    D_85 : word := W#16#0;
+    D_86 : word := W#16#0;
+    D_87 : word := W#16#0;
+    D_88 : word := W#16#0;
+    D_89 : word := W#16#0;
+    D_90 : word := W#16#0;
+    D_91 : word := W#16#0;
+    D_92 : word := W#16#0;
+    D_93 : word := W#16#0;
+    D_94 : word := W#16#0;
+    D_95 : word := W#16#0;
+    D_96 : word := W#16#0;
+    D_97 : word := W#16#0;
+    D_98 : word := W#16#0;
+    D_99 : word := W#16#0;
+    D_100 : word := W#16#0;
+    D_101 : word := W#16#0;
+    D_102 : word := W#16#0;
+    D_103 : word := W#16#0;
+    D_104 : word := W#16#0;
+    D_105 : word := W#16#0;
+    D_106 : word := W#16#0;
+    D_107 : word := W#16#0;
+    D_108 : word := W#16#0;
+    D_109 : word := W#16#0;
+    D_110 : word := W#16#0;
+    D_111 : word := W#16#0;
+    D_112 : word := W#16#0;
+    D_113 : word := W#16#0;
+    D_114 : word := W#16#0;
+    D_115 : word := W#16#0;
+    D_116 : word := W#16#0;
+    D_117 : word := W#16#0;
+    D_118 : word := W#16#0;
+    D_119 : word := W#16#0;
+    D_120 : word := W#16#0;
+    D_121 : word := W#16#0;
+    D_122 : word := W#16#0;
+    D_123 : word := W#16#0;
+    D_124 : word := W#16#0;
+    D_125 : word := W#16#0;
+    D_126 : word := W#16#0;
+    D_127 : word := W#16#0;
+    D_128 : word := W#16#0;
+    D_129 : word := W#16#0;
+    D_130 : word := W#16#0;
+    D_131 : word := W#16#0;
+    D_132 : word := W#16#0;
+    D_133 : word := W#16#0;
+    D_134 : word := W#16#0;
+    D_135 : word := W#16#0;
+    D_136 : word := W#16#0;
+    D_137 : word := W#16#0;
+    D_138 : word := W#16#0;
+    D_139 : word := W#16#0;
+    D_140 : word := W#16#0;
+    D_141 : word := W#16#0;
+    D_142 : word := W#16#0;
+    D_143 : word := W#16#0;
+    D_144 : word := W#16#0;
+    D_145 : word := W#16#0;
+    D_146 : word := W#16#0;
+    D_147 : word := W#16#0;
+    D_148 : word := W#16#0;
+    D_149 : word := W#16#0;
+    D_150 : word := W#16#0;
+    D_151 : word := W#16#0;
+    D_152 : word := W#16#0;
+    D_153 : word := W#16#0;
+    D_154 : word := W#16#0;
+    D_155 : word := W#16#0;
+    D_156 : word := W#16#0;
+    D_157 : word := W#16#0;
+    D_158 : word := W#16#0;
+    D_159 : word := W#16#0;
+    D_160 : word := W#16#0;
+    D_161 : word := W#16#0;
+    D_162 : word := W#16#0;
+    D_163 : word := W#16#0;
+    D_164 : word := W#16#0;
+    D_165 : word := W#16#0;
+    D_166 : word := W#16#0;
+    D_167 : word := W#16#0;
+    D_168 : word := W#16#0;
+    D_169 : word := W#16#0;
+    D_170 : word := W#16#0;
+    D_171 : word := W#16#0;
+    D_172 : word := W#16#0;
+    D_173 : word := W#16#0;
+    D_174 : word := W#16#0;
+    D_175 : word := W#16#0;
+    D_176 : word := W#16#0;
+    D_177 : word := W#16#0;
+    D_178 : word := W#16#0;
+    D_179 : word := W#16#0;
+    D_180 : word := W#16#0;
+    D_181 : word := W#16#0;
+    D_182 : word := W#16#0;
+    D_183 : word := W#16#0;
+    D_184 : word := W#16#0;
+    D_185 : word := W#16#0;
+    D_186 : word := W#16#0;
+    D_187 : word := W#16#0;
+    D_188 : word := W#16#0;
+    D_189 : word := W#16#0;
+    D_190 : word := W#16#0;
+    D_191 : word := W#16#0;
+    D_192 : word := W#16#0;
+    D_193 : word := W#16#0;
+    D_194 : word := W#16#0;
+    D_195 : word := W#16#0;
+    D_196 : word := W#16#0;
+    D_197 : word := W#16#0;
+    D_198 : word := W#16#0;
+    D_199 : word := W#16#0;
+    D_200 : word := W#16#0;
+    D_201 : word := W#16#0;
+    D_202 : word := W#16#0;
+    D_203 : word := W#16#0;
+    D_204 : word := W#16#0;
+    D_205 : word := W#16#0;
+    D_206 : word := W#16#0;
+    D_207 : word := W#16#0;
+    D_208 : word := W#16#0;
+    D_209 : word := W#16#0;
+    D_210 : word := W#16#0;
+    D_211 : word := W#16#0;
+    D_212 : word := W#16#0;
+    D_213 : word := W#16#0;
+    D_214 : word := W#16#0;
+    D_215 : word := W#16#0;
+    D_216 : word := W#16#0;
+    D_217 : word := W#16#0;
+    D_218 : word := W#16#0;
+    D_219 : word := W#16#0;
+    D_220 : word := W#16#0;
+    D_221 : word := W#16#0;
+    D_222 : word := W#16#0;
+    D_223 : word := W#16#0;
+    D_224 : word := W#16#0;
+    D_225 : word := W#16#0;
+    D_226 : word := W#16#0;
+    D_227 : word := W#16#0;
+    D_228 : word := W#16#0;
+    D_229 : word := W#16#0;
+    D_230 : word := W#16#0;
+    D_231 : word := W#16#0;
+    D_232 : word := W#16#0;
+    D_233 : word := W#16#0;
+    D_234 : word := W#16#0;
+    D_235 : word := W#16#0;
+    D_236 : word := W#16#0;
+    D_237 : word := W#16#0;
+    D_238 : word := W#16#0;
+    D_239 : word := W#16#0;
+    D_240 : word := W#16#0;
+    D_241 : word := W#16#0;
+    D_242 : word := W#16#0;
+    D_243 : word := W#16#0;
+    D_244 : word := W#16#0;
+    D_245 : word := W#16#0;
+    D_246 : word := W#16#0;
+    D_247 : word := W#16#0;
+    D_248 : word := W#16#0;
+    D_249 : word := W#16#0;
+    D_250 : word := W#16#0;
+    D_251 : word := W#16#0;
+    D_252 : word := W#16#0;
+    D_253 : word := W#16#0;
+    D_254 : word := W#16#0;
+    D_255 : word := W#16#0;
+  END_STRUCT
+BEGIN
+
+END_DATA_BLOCK
+  
+DATA_BLOCK DB 202
+  
+  
+STRUCT  
+    D_0 : word := W#16#0;
+    D_1 : word := W#16#A;
+    D_2 : word := W#16#A;
+    D_3 : word := W#16#0;
+    D_4 : word := W#16#0;
+    D_5 : word := W#16#0;
+    D_6 : word := W#16#0;
+    D_7 : word := W#16#0;
+    D_8 : word := W#16#0;
+    D_9 : word := W#16#0;
+    D_10 : word := W#16#0;
+    D_11 : word := W#16#0;
+    D_12 : word := W#16#0;
+    D_13 : word := W#16#0;
+    D_14 : word := W#16#0;
+    D_15 : word := W#16#0;
+    D_16 : word := W#16#0;
+    D_17 : word := W#16#0;
+    D_18 : word := W#16#0;
+    D_19 : word := W#16#0;
+    D_20 : word := W#16#0;
+    D_21 : word := W#16#0;
+    D_22 : word := W#16#0;
+    D_23 : word := W#16#0;
+    D_24 : word := W#16#0;
+    D_25 : word := W#16#0;
+    D_26 : word := W#16#0;
+    D_27 : word := W#16#0;
+    D_28 : word := W#16#0;
+    D_29 : word := W#16#0;
+    D_30 : word := W#16#0;
+    D_31 : word := W#16#0;
+    D_32 : word := W#16#0;
+    D_33 : word := W#16#0;
+    D_34 : word := W#16#0;
+    D_35 : word := W#16#0;
+    D_36 : word := W#16#0;
+    D_37 : word := W#16#0;
+    D_38 : word := W#16#0;
+    D_39 : word := W#16#0;
+    D_40 : word := W#16#0;
+    D_41 : word := W#16#0;
+    D_42 : word := W#16#0;
+    D_43 : word := W#16#0;
+    D_44 : word := W#16#0;
+    D_45 : word := W#16#0;
+    D_46 : word := W#16#0;
+    D_47 : word := W#16#0;
+    D_48 : word := W#16#0;
+    D_49 : word := W#16#0;
+    D_50 : word := W#16#0;
+    D_51 : word := W#16#0;
+    D_52 : word := W#16#0;
+    D_53 : word := W#16#0;
+    D_54 : word := W#16#0;
+    D_55 : word := W#16#0;
+    D_56 : word := W#16#0;
+    D_57 : word := W#16#0;
+    D_58 : word := W#16#0;
+    D_59 : word := W#16#0;
+    D_60 : word := W#16#0;
+    D_61 : word := W#16#0;
+    D_62 : word := W#16#0;
+    D_63 : word := W#16#0;
+    D_64 : word := W#16#0;
+    D_65 : word := W#16#0;
+    D_66 : word := W#16#0;
+    D_67 : word := W#16#0;
+    D_68 : word := W#16#0;
+    D_69 : word := W#16#0;
+    D_70 : word := W#16#0;
+    D_71 : word := W#16#0;
+    D_72 : word := W#16#0;
+    D_73 : word := W#16#0;
+    D_74 : word := W#16#0;
+    D_75 : word := W#16#0;
+    D_76 : word := W#16#0;
+    D_77 : word := W#16#0;
+    D_78 : word := W#16#0;
+    D_79 : word := W#16#0;
+    D_80 : word := W#16#0;
+    D_81 : word := W#16#0;
+    D_82 : word := W#16#0;
+    D_83 : word := W#16#0;
+    D_84 : word := W#16#0;
+    D_85 : word := W#16#0;
+    D_86 : word := W#16#0;
+    D_87 : word := W#16#0;
+    D_88 : word := W#16#0;
+    D_89 : word := W#16#0;
+    D_90 : word := W#16#0;
+    D_91 : word := W#16#0;
+    D_92 : word := W#16#0;
+    D_93 : word := W#16#0;
+    D_94 : word := W#16#0;
+    D_95 : word := W#16#0;
+    D_96 : word := W#16#0;
+    D_97 : word := W#16#0;
+    D_98 : word := W#16#0;
+    D_99 : word := W#16#0;
+    D_100 : word := W#16#0;
+    D_101 : word := W#16#0;
+    D_102 : word := W#16#0;
+    D_103 : word := W#16#0;
+    D_104 : word := W#16#0;
+    D_105 : word := W#16#0;
+    D_106 : word := W#16#0;
+    D_107 : word := W#16#0;
+    D_108 : word := W#16#0;
+    D_109 : word := W#16#0;
+    D_110 : word := W#16#0;
+    D_111 : word := W#16#0;
+    D_112 : word := W#16#0;
+    D_113 : word := W#16#0;
+    D_114 : word := W#16#0;
+    D_115 : word := W#16#0;
+    D_116 : word := W#16#0;
+    D_117 : word := W#16#0;
+    D_118 : word := W#16#0;
+    D_119 : word := W#16#0;
+    D_120 : word := W#16#0;
+    D_121 : word := W#16#0;
+    D_122 : word := W#16#0;
+    D_123 : word := W#16#0;
+    D_124 : word := W#16#0;
+    D_125 : word := W#16#0;
+    D_126 : word := W#16#0;
+    D_127 : word := W#16#0;
+    D_128 : word := W#16#0;
+    D_129 : word := W#16#0;
+    D_130 : word := W#16#0;
+    D_131 : word := W#16#0;
+    D_132 : word := W#16#0;
+    D_133 : word := W#16#0;
+    D_134 : word := W#16#0;
+    D_135 : word := W#16#0;
+    D_136 : word := W#16#0;
+    D_137 : word := W#16#0;
+    D_138 : word := W#16#0;
+    D_139 : word := W#16#0;
+    D_140 : word := W#16#0;
+    D_141 : word := W#16#0;
+    D_142 : word := W#16#0;
+    D_143 : word := W#16#0;
+    D_144 : word := W#16#0;
+    D_145 : word := W#16#0;
+    D_146 : word := W#16#0;
+    D_147 : word := W#16#0;
+    D_148 : word := W#16#0;
+    D_149 : word := W#16#0;
+    D_150 : word := W#16#0;
+    D_151 : word := W#16#0;
+    D_152 : word := W#16#0;
+    D_153 : word := W#16#0;
+    D_154 : word := W#16#0;
+    D_155 : word := W#16#0;
+    D_156 : word := W#16#0;
+    D_157 : word := W#16#0;
+    D_158 : word := W#16#0;
+    D_159 : word := W#16#0;
+    D_160 : word := W#16#0;
+    D_161 : word := W#16#0;
+    D_162 : word := W#16#0;
+    D_163 : word := W#16#0;
+    D_164 : word := W#16#0;
+    D_165 : word := W#16#0;
+    D_166 : word := W#16#0;
+    D_167 : word := W#16#0;
+    D_168 : word := W#16#0;
+    D_169 : word := W#16#0;
+    D_170 : word := W#16#0;
+    D_171 : word := W#16#0;
+    D_172 : word := W#16#0;
+    D_173 : word := W#16#0;
+    D_174 : word := W#16#0;
+    D_175 : word := W#16#0;
+    D_176 : word := W#16#0;
+    D_177 : word := W#16#0;
+    D_178 : word := W#16#0;
+    D_179 : word := W#16#0;
+    D_180 : word := W#16#0;
+    D_181 : word := W#16#0;
+    D_182 : word := W#16#0;
+    D_183 : word := W#16#0;
+    D_184 : word := W#16#0;
+    D_185 : word := W#16#0;
+    D_186 : word := W#16#0;
+    D_187 : word := W#16#0;
+    D_188 : word := W#16#0;
+    D_189 : word := W#16#0;
+    D_190 : word := W#16#0;
+    D_191 : word := W#16#0;
+    D_192 : word := W#16#0;
+    D_193 : word := W#16#0;
+    D_194 : word := W#16#0;
+    D_195 : word := W#16#0;
+    D_196 : word := W#16#0;
+    D_197 : word := W#16#0;
+    D_198 : word := W#16#0;
+    D_199 : word := W#16#0;
+    D_200 : word := W#16#0;
+    D_201 : word := W#16#0;
+    D_202 : word := W#16#0;
+    D_203 : word := W#16#0;
+    D_204 : word := W#16#0;
+    D_205 : word := W#16#0;
+    D_206 : word := W#16#0;
+    D_207 : word := W#16#0;
+    D_208 : word := W#16#0;
+    D_209 : word := W#16#0;
+    D_210 : word := W#16#0;
+    D_211 : word := W#16#0;
+    D_212 : word := W#16#0;
+    D_213 : word := W#16#0;
+    D_214 : word := W#16#0;
+    D_215 : word := W#16#0;
+    D_216 : word := W#16#0;
+    D_217 : word := W#16#0;
+    D_218 : word := W#16#0;
+    D_219 : word := W#16#0;
+    D_220 : word := W#16#0;
+    D_221 : word := W#16#0;
+    D_222 : word := W#16#0;
+    D_223 : word := W#16#0;
+    D_224 : word := W#16#0;
+    D_225 : word := W#16#0;
+    D_226 : word := W#16#0;
+    D_227 : word := W#16#0;
+    D_228 : word := W#16#0;
+    D_229 : word := W#16#0;
+    D_230 : word := W#16#0;
+    D_231 : word := W#16#0;
+    D_232 : word := W#16#0;
+    D_233 : word := W#16#0;
+    D_234 : word := W#16#0;
+    D_235 : word := W#16#0;
+    D_236 : word := W#16#0;
+    D_237 : word := W#16#0;
+    D_238 : word := W#16#0;
+    D_239 : word := W#16#0;
+    D_240 : word := W#16#0;
+    D_241 : word := W#16#0;
+    D_242 : word := W#16#0;
+    D_243 : word := W#16#0;
+    D_244 : word := W#16#0;
+    D_245 : word := W#16#0;
+    D_246 : word := W#16#0;
+    D_247 : word := W#16#0;
+    D_248 : word := W#16#0;
+    D_249 : word := W#16#0;
+    D_250 : word := W#16#0;
+    D_251 : word := W#16#0;
+    D_252 : word := W#16#0;
+    D_253 : word := W#16#0;
+    D_254 : word := W#16#2;
+    D_255 : word := W#16#0;
+  END_STRUCT
+BEGIN
+
+END_DATA_BLOCK
